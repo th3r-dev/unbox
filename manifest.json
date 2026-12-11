@@ -1,0 +1,10 @@
+{
+	"id": "bucket-sort",
+	"name": "bucket-sort",
+	"version": "0.1.0",
+	"minAppVersion": "1.15.0",
+	"description": "Preview the common file formats: open a file or embed it with ![[file.ext]]. Each file shows its format section, size and what it really is.",
+	"author": "th3r-dev",
+	"authorUrl": "https://github.com/th3r-dev",
+	"isDesktopOnly": false
+}
