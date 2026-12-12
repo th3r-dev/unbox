@@ -8,7 +8,7 @@ export interface SettingsHost extends Plugin {
 
 const VIEWER_KEYS = new Set<string>(["openPdf", "openAudio"]);
 
-export class BucketSettingTab extends PluginSettingTab {
+export class UnboxSettingTab extends PluginSettingTab {
 	constructor(app: App, private host: SettingsHost) { super(app, host); }
 
 	getControlValue(key: string): unknown {
@@ -50,8 +50,8 @@ export class BucketSettingTab extends PluginSettingTab {
 						searchable: false,
 						render: (setting) => {
 							const current = PALETTES.find((p) => p.name === settings.palette) ?? PALETTES[0];
-							const swatches = setting.controlEl.createDiv({ cls: "bucket-sort-swatches" });
-							current.colors.forEach((c, i) => swatches.createSpan({ cls: `bucket-sort-swatch bs-c-${i}`, attr: { title: c } }));
+							const swatches = setting.controlEl.createDiv({ cls: "unbox-swatches" });
+							current.colors.forEach((c, i) => swatches.createSpan({ cls: `unbox-swatch bs-c-${i}`, attr: { title: c } }));
 							applyPalette(swatches);
 							setting.descEl.appendText("From ");
 							current.sources.forEach((code, i) => {
@@ -66,7 +66,7 @@ export class BucketSettingTab extends PluginSettingTab {
 				type: "group",
 				heading: "Viewers",
 				items: [
-					toggle("openPdf", "Open PDF files here", "Use the bucket-sort PDF editor (add, move, rotate and delete pages, add text) instead of Obsidian's PDF viewer."),
+					toggle("openPdf", "Open PDF files here", "Use the unbox PDF editor (add, move, rotate and delete pages, add text) instead of Obsidian's PDF viewer."),
 					toggle("openAudio", "Open audio files here", "Use the waveform player for MP3, WAV, FLAC, OGG and M4A too, not only for the formats Obsidian can't play."),
 				],
 			},

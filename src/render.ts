@@ -14,7 +14,7 @@ const canParseModel = (ext: string) => MODEL_EXTS.has(ext);
 const MAX_READ = 64 * 1024 * 1024;
 const MAX_TEXT = 200_000;
 const MAX_ROWS = 1000;
-const ISSUES = "https://github.com/th3r-dev/bucket-sort/issues/new";
+const ISSUES = "https://github.com/th3r-dev/unbox/issues/new";
 const AUDIO = new Set(["aif", "aiff", "wma", "mp3", "wav", "flac", "ogg", "m4a", "opus", "mid"]);
 const STREAMED: Kind[] = ["media", "image"];
 
@@ -31,11 +31,11 @@ export function formatSize(n: number): string {
 
 function header(el: HTMLElement, file: TFile, detected?: Detected): void {
 	const sections = sectionsOf(file.name);
-	el.createSpan({ cls: "bucket-sort-name", text: file.name });
-	el.createSpan({ cls: "bucket-sort-tag", text: sections.length ? sections.join(" / ") : "Not in the common formats list" });
-	el.createSpan({ cls: "bucket-sort-tag", text: formatSize(file.stat.size) });
-	if (detected) el.createSpan({ cls: "bucket-sort-tag", text: `Looks like: ${detected.label}` });
-	const links = el.createSpan({ cls: "bucket-sort-links" });
+	el.createSpan({ cls: "unbox-name", text: file.name });
+	el.createSpan({ cls: "unbox-tag", text: sections.length ? sections.join(" / ") : "Not in the common formats list" });
+	el.createSpan({ cls: "unbox-tag", text: formatSize(file.stat.size) });
+	if (detected) el.createSpan({ cls: "unbox-tag", text: `Looks like: ${detected.label}` });
+	const links = el.createSpan({ cls: "unbox-links" });
 	const ext = file.extension.toLowerCase();
 	links.createEl("a", { text: `About .${ext}`, href: `https://fileinfo.com/extension/${encodeURIComponent(ext)}` });
 	const issue = new URLSearchParams({
@@ -46,18 +46,18 @@ function header(el: HTMLElement, file: TFile, detected?: Detected): void {
 }
 
 function note(el: HTMLElement, text: string, warn = false): void {
-	el.createDiv({ cls: `bucket-sort-note${warn ? " is-warning" : ""}`, text });
+	el.createDiv({ cls: `unbox-note${warn ? " is-warning" : ""}`, text });
 }
 
 function showText(c: Ctx, text: string, lang: string): void {
 	const truncated = text.length > MAX_TEXT;
 	const shown = truncated ? text.slice(0, MAX_TEXT) : text;
 	if (truncated) note(c.body, `Showing the first ${MAX_TEXT.toLocaleString()} of ${text.length.toLocaleString()} characters, so this file can't be edited here.`, c.edit);
-	const el = c.body.createDiv({ cls: "bucket-sort-code" });
-	const foot = settings.lineNumbers || c.edit ? c.body.createDiv({ cls: "bucket-sort-textbar" }) : undefined;
+	const el = c.body.createDiv({ cls: "unbox-code" });
+	const foot = settings.lineNumbers || c.edit ? c.body.createDiv({ cls: "unbox-textbar" }) : undefined;
 	const counts = settings.lineNumbers ? foot?.createSpan() : undefined;
 	if (foot && c.edit && !truncated) {
-		foot.createDiv({ cls: "bucket-sort-spacer" });
+		foot.createDiv({ cls: "unbox-spacer" });
 		foot.appendChild(c.statusEl);
 		c.status("idle");
 	}
@@ -80,11 +80,11 @@ function showText(c: Ctx, text: string, lang: string): void {
 function showBinary(c: Ctx, bytes = c.bytes): void {
 	note(c.body, "There is no viewer for this format yet. This is what the file holds.");
 	const found = strings(bytes);
-	const text = c.body.createEl("details", { cls: "bucket-sort-details" });
+	const text = c.body.createEl("details", { cls: "unbox-details" });
 	text.open = found.length > 0;
 	text.createEl("summary", { text: `Text found in the file (${found.length})` });
 	text.createEl("pre", { text: found.join("\n") || "None" });
-	const hex = c.body.createEl("details", { cls: "bucket-sort-details" });
+	const hex = c.body.createEl("details", { cls: "unbox-details" });
 	hex.open = found.length === 0;
 	hex.createEl("summary", { text: "First 256 bytes" });
 	hex.createEl("pre", { text: hexDump(bytes) });
@@ -93,7 +93,7 @@ function showBinary(c: Ctx, bytes = c.bytes): void {
 function showTable(el: HTMLElement, rows: Table): void {
 	if (!rows.length) { note(el, "The table is empty."); return; }
 	if (rows.length > MAX_ROWS + 1) note(el, `Showing ${MAX_ROWS.toLocaleString()} of ${(rows.length - 1).toLocaleString()} rows.`);
-	const wrap = el.createDiv({ cls: "bucket-sort-table" });
+	const wrap = el.createDiv({ cls: "unbox-table" });
 	const table = wrap.createEl("table");
 	const head = table.createEl("thead").createEl("tr");
 	for (const cell of rows[0]) head.createEl("th", { text: cell });
@@ -105,7 +105,7 @@ function showTable(el: HTMLElement, rows: Table): void {
 }
 
 function showEntries(el: HTMLElement, entries: Entry[], open: boolean): void {
-	const details = el.createEl("details", { cls: "bucket-sort-details" });
+	const details = el.createEl("details", { cls: "unbox-details" });
 	details.open = open;
 	const files = entries.filter((e) => !e.name.endsWith("/"));
 	const total = files.reduce((n, e) => n + e.size, 0);
@@ -134,21 +134,21 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 
 	html: (c) => {
 		if (c.edit) return showText(c, decodeText(c.bytes), "html");
-		const frame = c.body.createEl("iframe", { cls: "bucket-sort-frame" });
+		const frame = c.body.createEl("iframe", { cls: "unbox-frame" });
 		frame.setAttribute("sandbox", "");
 		const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:">`;
 		frame.srcdoc = csp + decodeText(c.bytes);
 	},
 
 	image: (c) => {
-		const img = c.body.createEl("img", { cls: "bucket-sort-image" });
+		const img = c.body.createEl("img", { cls: "unbox-image" });
 		fallbackOnError(c, img, c.detected?.label ?? `.${c.ext} images`);
 		img.src = c.app.vault.getResourcePath(c.file);
 	},
 
 	raster: async (c) => {
 		const image = (await import("./three.ts")).decodeRaster(c.bytes, c.ext);
-		const canvas = c.body.createEl("canvas", { cls: "bucket-sort-image" });
+		const canvas = c.body.createEl("canvas", { cls: "unbox-image" });
 		canvas.width = image.width;
 		canvas.height = image.height;
 		canvas.getContext("2d")?.putImageData(image, 0, 0);
@@ -162,7 +162,7 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 			const wave = c.body.createDiv();
 			try { await (await import("./wave.ts")).showWave({ ...c, body: wave }, c.bytes); return; } catch { wave.remove(); }
 		}
-		const el = c.body.createEl(audio ? "audio" : "video", { cls: "bucket-sort-media" });
+		const el = c.body.createEl(audio ? "audio" : "video", { cls: "unbox-media" });
 		el.controls = true;
 		el.preload = "metadata";
 		fallbackOnError(c, el, c.detected?.label ?? `.${c.ext} files`);
@@ -172,22 +172,22 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 	},
 
 	font: async (c) => {
-		const family = `bucket-sort-${Math.random().toString(36).slice(2)}`;
+		const family = `unbox-${Math.random().toString(36).slice(2)}`;
 		const face = new FontFace(family, c.bytes.slice().buffer);
 		await face.load();
 		const fonts = c.body.doc.fonts;
 		fonts.add(face);
 		c.owner.register(() => fonts.delete(face));
-		const box = c.body.createDiv({ cls: "bucket-sort-font" });
-		box.style.setProperty("--bucket-sort-family", `"${family}"`);
+		const box = c.body.createDiv({ cls: "unbox-font" });
+		box.style.setProperty("--unbox-family", `"${family}"`);
 		for (const [size, text] of [[48, "Aa Bb Cc"], [28, "The quick brown fox jumps over the lazy dog"], [18, "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 !?&@"], [14, "Sphinx of black quartz, judge my vow."]] as const) {
-			box.createDiv({ text, cls: `bucket-sort-font-${size}` });
+			box.createDiv({ text, cls: `unbox-font-${size}` });
 		}
 	},
 
 	model: async (c) => {
 		if (looksText(c.bytes) && !canParseModel(c.ext)) return RENDERERS.auto(c);
-		const stage = c.body.createDiv({ cls: "bucket-sort-stage" });
+		const stage = c.body.createDiv({ cls: "unbox-stage" });
 		const stats = (await import("./three.ts")).showModel(stage, c.bytes, canParseModel(c.ext) ? c.ext : "fbx", c.owner);
 		note(c.body, `${stats} · drag to turn, scroll to zoom`);
 	},
@@ -202,7 +202,7 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 			const [minX, maxX] = [Math.min(...xy.map((p) => p[0])), Math.max(...xy.map((p) => p[0]))];
 			const [minY, maxY] = [Math.min(...xy.map((p) => p[1])), Math.max(...xy.map((p) => p[1]))];
 			const pad = Math.max(maxX - minX, maxY - minY, 1e-6) * 0.05;
-			const svg = c.body.createSvg("svg", { cls: "bucket-sort-map", attr: { viewBox: `${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}`, preserveAspectRatio: "xMidYMid meet" } });
+			const svg = c.body.createSvg("svg", { cls: "unbox-map", attr: { viewBox: `${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}`, preserveAspectRatio: "xMidYMid meet" } });
 			for (const t of geo.tracks) svg.createSvg("polyline", { attr: { points: t.map(project).join(" "), "vector-effect": "non-scaling-stroke" } });
 			for (const p of geo.points.slice(0, 5000)) {
 				const [x, y] = project(p);
@@ -210,7 +210,7 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 			}
 			note(c.body, `${geo.tracks.length} tracks, ${geo.tracks.reduce((n, t) => n + t.length, 0).toLocaleString()} track points, ${geo.points.length.toLocaleString()} points`);
 		} else note(c.body, "No coordinates found.");
-		const src = c.body.createEl("details", { cls: "bucket-sort-details" });
+		const src = c.body.createEl("details", { cls: "unbox-details" });
 		src.createEl("summary", { text: "Source" });
 		showText({ ...c, body: src }, text, "xml");
 	},
@@ -218,10 +218,10 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 	zip: async (c) => {
 		const zip = listZip(c.bytes);
 		const preview = previewEntry(zip.entries);
-		if (preview) c.body.createEl("img", { cls: "bucket-sort-image", attr: { src: objectUrl(c.owner, await readEntry(zip, preview)) } });
+		if (preview) c.body.createEl("img", { cls: "unbox-image", attr: { src: objectUrl(c.owner, await readEntry(zip, preview)) } });
 		const content = await officeContent(zip).catch(() => undefined);
 		if (content && "text" in content) {
-			const doc = c.body.createDiv({ cls: "bucket-sort-doc" });
+			const doc = c.body.createDiv({ cls: "unbox-doc" });
 			for (const p of content.text.slice(0, 5000)) doc.createEl("p", { text: p });
 		} else if (content) showTable(c.body, content.table);
 		showEntries(c.body, zip.entries, !content && !preview);
@@ -256,9 +256,9 @@ function editable(kind: Kind, ext: string, bytes: Uint8Array): boolean {
 }
 
 function modeSwitch(el: HTMLElement, mode: Mode, pick: (m: Mode) => void): void {
-	const group = el.createDiv({ cls: "bucket-sort-modes", attr: { role: "group", "aria-label": "Mode" } });
+	const group = el.createDiv({ cls: "unbox-modes", attr: { role: "group", "aria-label": "Mode" } });
 	for (const [m, icon, label] of [["preview", "eye", "Preview"], ["edit", "pencil", "Edit"]] as const) {
-		const b = group.createEl("button", { cls: `bucket-sort-mode${m === mode ? " is-active" : ""}`, attr: { type: "button", "aria-pressed": String(m === mode) } });
+		const b = group.createEl("button", { cls: `unbox-mode${m === mode ? " is-active" : ""}`, attr: { type: "button", "aria-pressed": String(m === mode) } });
 		setIcon(b.createSpan(), icon);
 		b.createSpan({ text: label });
 		b.addEventListener("click", () => { if (m !== mode) pick(m); });
@@ -267,10 +267,10 @@ function modeSwitch(el: HTMLElement, mode: Mode, pick: (m: Mode) => void): void 
 
 export async function render(app: App, file: TFile, el: HTMLElement, owner: Component, embed: boolean, redraw?: () => void): Promise<void> {
 	el.empty();
-	el.addClass("bucket-sort", embed ? "is-embed" : "is-view");
+	el.addClass("unbox", embed ? "is-embed" : "is-view");
 	applyPalette(el);
-	const head = el.createDiv({ cls: "bucket-sort-head" });
-	const body = el.createDiv({ cls: "bucket-sort-body" });
+	const head = el.createDiv({ cls: "unbox-head" });
+	const body = el.createDiv({ cls: "unbox-body" });
 	const ext = file.extension.toLowerCase();
 	const big = file.stat.size > MAX_READ;
 	const bytes = big ? new Uint8Array() : new Uint8Array(await app.vault.readBinary(file));
@@ -285,7 +285,7 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 	}
 	const canEdit = !embed && editable(kind, ext, bytes);
 	const mode: Mode = canEdit ? (modes.get(file.path) ?? (kind === "pdf" ? "edit" : "preview")) : "preview";
-	const statusEl = head.createSpan({ cls: "bucket-sort-status", attr: { "aria-live": "polite" } });
+	const statusEl = head.createSpan({ cls: "unbox-status", attr: { "aria-live": "polite" } });
 	if (canEdit && redraw) modeSwitch(head, mode, (m) => { modes.set(file.path, m); redraw(); });
 	const c: Ctx = {
 		app, file, ext, bytes, body, owner, detected, embed,
