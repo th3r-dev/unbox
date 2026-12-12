@@ -640,3 +640,20 @@
 	font-size: var(--font-ui-larger);
 	font-weight: var(--font-bold);
 }
+
+.unbox-still {
+	display: none;
+}
+
+img.unbox-still {
+	max-width: 100%;
+	height: auto;
+}
+
+.share-note-plugin .unbox-still {
+	display: block;
+}
+
+.share-note-plugin .unbox-live {
+	display: none !important;
+}

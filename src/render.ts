@@ -1,7 +1,7 @@
 import { type App, Component, type TFile, setIcon } from "obsidian";
 import { gunzip, listTar, listZip, previewEntry, readEntry, type Entry } from "./containers.ts";
 import { aiffToWav, officeContent, parseCsv, parseGeo, type Table } from "./extract.ts";
-import { type Kind, kindOf, langOf, sectionsOf } from "./formats.ts";
+import { type Kind, kindOf, langOf, mimeOf, sectionsOf } from "./formats.ts";
 import { type Detected, decodeText, hexDump, looksText, sniff, strings } from "./sniff.ts";
 import { type Ctx, showStatus } from "./ctx.ts";
 import { applyPalette, settings } from "./prefs.ts";
@@ -17,6 +17,7 @@ const MAX_ROWS = 1000;
 const ISSUES = "https://github.com/th3r-dev/unbox/issues/new";
 const AUDIO = new Set(["aif", "aiff", "wma", "mp3", "wav", "flac", "ogg", "m4a", "opus", "mid"]);
 const STREAMED: Kind[] = ["media", "image"];
+const PLAYS_IN_OBSIDIAN = "This plays in Obsidian. A shared page can't carry the audio or video, so it shows a still.";
 
 export type Mode = "preview" | "edit";
 const modes = new Map<string, Mode>();
@@ -113,10 +114,46 @@ function showEntries(el: HTMLElement, entries: Entry[], open: boolean): void {
 	showTable(details, [["Name", "Size"], ...files.map((e) => [e.name, formatSize(e.size)])]);
 }
 
-function objectUrl(owner: Component, bytes: Uint8Array, type = ""): string {
-	const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type }));
+function objectUrl(owner: Component, data: Uint8Array | Blob, type = ""): string {
+	const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data as Uint8Array<ArrayBuffer>], { type }));
 	owner.register(() => URL.revokeObjectURL(url));
 	return url;
+}
+
+interface Still { mtime: number; src: string; text?: string }
+const stills = new Map<string, Still>();
+const MAX_STILLS = 40;
+
+function placeStill(c: Ctx, s: Still): void {
+	c.body.querySelectorAll(":scope > .unbox-still").forEach((e) => e.remove());
+	c.body.prepend(c.body.createEl("img", { cls: "unbox-still", attr: { alt: `${c.file.name}, still image`, src: s.src } }));
+	if (s.text) c.body.prepend(c.body.createDiv({ cls: "unbox-note unbox-still", text: s.text }));
+}
+
+function still(c: Ctx, source: HTMLCanvasElement, text?: string): void {
+	if (!c.embed || !source.width || !source.height) return;
+	let src: string;
+	try { src = source.toDataURL("image/png"); } catch { return; }
+	const s = { mtime: c.file.stat.mtime, src, text };
+	stills.delete(c.file.path);
+	stills.set(c.file.path, s);
+	if (stills.size > MAX_STILLS) stills.delete(stills.keys().next().value as string);
+	placeStill(c, s);
+}
+
+function stillFrom(c: Ctx, el: HTMLImageElement | HTMLVideoElement, text?: string): void {
+	const w = el instanceof HTMLVideoElement ? el.videoWidth : el.naturalWidth;
+	const h = el instanceof HTMLVideoElement ? el.videoHeight : el.naturalHeight;
+	if (!w || !h) return;
+	const canvas = c.body.doc.createElement("canvas");
+	canvas.width = w;
+	canvas.height = h;
+	canvas.getContext("2d")?.drawImage(el, 0, 0);
+	still(c, canvas, text);
+}
+
+function source(c: Ctx): string {
+	return c.embed ? objectUrl(c.owner, c.bytes, mimeOf(c.file.name)) : c.app.vault.getResourcePath(c.file);
 }
 
 function fallbackOnError(c: Ctx, el: HTMLElement, what: string): void {
@@ -140,18 +177,20 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 		frame.srcdoc = csp + decodeText(c.bytes);
 	},
 
-	image: (c) => {
-		const img = c.body.createEl("img", { cls: "unbox-image" });
+	image: async (c) => {
+		const img = c.body.createEl("img", { cls: "unbox-image unbox-live" });
 		fallbackOnError(c, img, c.detected?.label ?? `.${c.ext} images`);
-		img.src = c.app.vault.getResourcePath(c.file);
+		img.src = c.embed && c.bytes.length ? source(c) : c.app.vault.getResourcePath(c.file);
+		if (c.embed) await img.decode().then(() => stillFrom(c, img), () => undefined);
 	},
 
 	raster: async (c) => {
 		const image = (await import("./three.ts")).decodeRaster(c.bytes, c.ext);
-		const canvas = c.body.createEl("canvas", { cls: "unbox-image" });
+		const canvas = c.body.createEl("canvas", { cls: "unbox-image unbox-live" });
 		canvas.width = image.width;
 		canvas.height = image.height;
 		canvas.getContext("2d")?.putImageData(image, 0, 0);
+		still(c, canvas);
 		note(c.body, `${image.width} × ${image.height} px`);
 	},
 
@@ -159,16 +198,31 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 		if (!c.detected && c.bytes.length && looksText(c.bytes)) return RENDERERS.auto(c);
 		const audio = AUDIO.has(c.ext) || /audio/i.test(c.detected?.label ?? "");
 		if (audio && c.bytes.length) {
-			const wave = c.body.createDiv();
-			try { await (await import("./wave.ts")).showWave({ ...c, body: wave }, c.bytes); return; } catch { wave.remove(); }
+			const wave = c.body.createDiv({ cls: "unbox-live" });
+			try {
+				await (await import("./wave.ts")).showWave({ ...c, body: wave }, c.bytes);
+				const canvas = wave.querySelector("canvas");
+				if (canvas) still(c, canvas, PLAYS_IN_OBSIDIAN);
+				return;
+			} catch { wave.remove(); }
 		}
-		const el = c.body.createEl(audio ? "audio" : "video", { cls: "unbox-media" });
+		const el = c.body.createEl(audio ? "audio" : "video", { cls: "unbox-media unbox-live" });
+		if (c.embed && audio) c.body.createDiv({ cls: "unbox-note unbox-still", text: PLAYS_IN_OBSIDIAN });
+		if (c.embed && el instanceof HTMLVideoElement) {
+			el.addEventListener("loadeddata", () => {
+				el.addEventListener("seeked", () => {
+					stillFrom(c, el, PLAYS_IN_OBSIDIAN);
+					el.currentTime = 0;
+				}, { once: true });
+				el.currentTime = Math.min(1, el.duration / 10 || 0);
+			}, { once: true });
+		}
 		el.controls = true;
 		el.preload = "metadata";
 		fallbackOnError(c, el, c.detected?.label ?? `.${c.ext} files`);
 		const wav = c.detected?.label === "AIFF audio" ? aiffToWav(c.bytes) : undefined;
 		if (wav) note(c.body, "AIFF converted to WAV for playback.");
-		el.src = wav ? objectUrl(c.owner, wav, "audio/wav") : c.app.vault.getResourcePath(c.file);
+		el.src = wav ? objectUrl(c.owner, wav, "audio/wav") : c.bytes.length ? source(c) : c.app.vault.getResourcePath(c.file);
 	},
 
 	font: async (c) => {
@@ -178,17 +232,35 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 		const fonts = c.body.doc.fonts;
 		fonts.add(face);
 		c.owner.register(() => fonts.delete(face));
-		const box = c.body.createDiv({ cls: "unbox-font" });
+		const box = c.body.createDiv({ cls: "unbox-font unbox-live" });
 		box.style.setProperty("--unbox-family", `"${family}"`);
-		for (const [size, text] of [[48, "Aa Bb Cc"], [28, "The quick brown fox jumps over the lazy dog"], [18, "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 !?&@"], [14, "Sphinx of black quartz, judge my vow."]] as const) {
-			box.createDiv({ text, cls: `unbox-font-${size}` });
+		const lines = [[48, "Aa Bb Cc"], [28, "The quick brown fox jumps over the lazy dog"], [18, "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 !?&@"], [14, "Sphinx of black quartz, judge my vow."]] as const;
+		for (const [size, text] of lines) box.createDiv({ text, cls: `unbox-font-${size}` });
+		if (c.embed) {
+			const canvas = c.body.doc.createElement("canvas");
+			const g = canvas.getContext("2d");
+			if (g) {
+				const scale = 2;
+				canvas.width = 900 * scale;
+				canvas.height = lines.reduce((h, [size]) => h + size * 1.6, 0) * scale;
+				g.scale(scale, scale);
+				g.fillStyle = getComputedStyle(box).color;
+				g.textBaseline = "top";
+				let y = 0;
+				for (const [size, text] of lines) {
+					g.font = `${size}px "${family}"`;
+					g.fillText(text, 0, y, 900);
+					y += size * 1.6;
+				}
+				still(c, canvas);
+			}
 		}
 	},
 
 	model: async (c) => {
 		if (looksText(c.bytes) && !canParseModel(c.ext)) return RENDERERS.auto(c);
-		const stage = c.body.createDiv({ cls: "unbox-stage" });
-		const stats = (await import("./three.ts")).showModel(stage, c.bytes, canParseModel(c.ext) ? c.ext : "fbx", c.owner);
+		const stage = c.body.createDiv({ cls: "unbox-stage unbox-live" });
+		const stats = (await import("./three.ts")).showModel(stage, c.bytes, canParseModel(c.ext) ? c.ext : "fbx", c.owner, (canvas) => still(c, canvas, "A still of the 3D model. Open the note in Obsidian to turn it."));
 		note(c.body, `${stats} · drag to turn, scroll to zoom`);
 	},
 
@@ -218,7 +290,7 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 	zip: async (c) => {
 		const zip = listZip(c.bytes);
 		const preview = previewEntry(zip.entries);
-		if (preview) c.body.createEl("img", { cls: "unbox-image", attr: { src: objectUrl(c.owner, await readEntry(zip, preview)) } });
+		if (preview) c.body.createEl("img", { cls: "unbox-image", attr: { src: objectUrl(c.owner, await readEntry(zip, preview), mimeOf(preview.name)) } });
 		const content = await officeContent(zip).catch(() => undefined);
 		if (content && "text" in content) {
 			const doc = c.body.createDiv({ cls: "unbox-doc" });
@@ -267,10 +339,12 @@ function modeSwitch(el: HTMLElement, mode: Mode, pick: (m: Mode) => void): void 
 
 export async function render(app: App, file: TFile, el: HTMLElement, owner: Component, embed: boolean, redraw?: () => void): Promise<void> {
 	el.empty();
-	el.addClass("unbox", embed ? "is-embed" : "is-view");
-	applyPalette(el);
-	const head = el.createDiv({ cls: "unbox-head" });
-	const body = el.createDiv({ cls: "unbox-body" });
+	const root = embed ? el.createDiv() : el;
+	if (embed) el.addClass("unbox-embed");
+	root.addClass("unbox", embed ? "is-embed" : "is-view");
+	applyPalette(root);
+	const head = root.createDiv({ cls: "unbox-head" });
+	const body = root.createDiv({ cls: "unbox-body" });
 	const ext = file.extension.toLowerCase();
 	const big = file.stat.size > MAX_READ;
 	const bytes = big ? new Uint8Array() : new Uint8Array(await app.vault.readBinary(file));
@@ -279,6 +353,7 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 	const own = kindOf(ext);
 	let kind: Kind = detected?.kind ?? own;
 	if ((own === "model" && canParseModel(ext)) || own === "sheet" || own === "word") kind = own;
+	root.dataset.unboxKind = kind;
 	if (big && !STREAMED.includes(kind)) {
 		note(body, `The file is ${formatSize(file.stat.size)}. Files over ${formatSize(MAX_READ)} are not read, so only the format details are shown.`);
 		return;
@@ -297,6 +372,8 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 		statusEl,
 		status: (state, text) => showStatus(statusEl, state, text),
 	};
+	const cached = embed ? stills.get(file.path) : undefined;
+	if (cached?.mtime === file.stat.mtime) placeStill(c, cached);
 	try {
 		await RENDERERS[kind](c);
 	} catch (e) {

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { deflateRawSync, gzipSync } from "node:zlib";
 import { gunzip, listTar, listZip, previewEntry, readEntry, readText } from "./containers.ts";
 import { aiffToWav, docxText, odfText, odsTable, officeContent, parseCsv, parseGeo, pptxText, sharedStrings, xlsxTable } from "./extract.ts";
-import { SECTIONS, allExtensions, extensionsOf, kindOf, langOf, sectionsOf } from "./formats.ts";
+import { SECTIONS, allExtensions, extensionsOf, kindOf, langOf, mimeOf, sectionsOf } from "./formats.ts";
 import { decodeText, hexDump, looksText, sniff, strings } from "./sniff.ts";
 
 const bytes = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0));
@@ -183,4 +183,15 @@ void test("T-13 AIFF to WAV: header fields and big-endian samples swapped", () =
 	assert.equal(v.getUint16(34, true), 16);
 	assert.deepEqual([...wav.subarray(44)], [0x34, 0x12, 0xcd, 0xab]);
 	assert.equal(aiffToWav(new TextEncoder().encode("not aiff")), undefined);
+});
+
+void test("T-18 mimeOf types the blobs that Share Note uploads or skips", () => {
+	assert.equal(mimeOf("cover.PNG"), "image/png");
+	assert.equal(mimeOf("thumbnail.jpeg"), "image/jpeg");
+	assert.equal(mimeOf("docProps/thumbnail.emf"), "image/emf");
+	assert.equal(mimeOf("favicon.ico"), "image/x-icon");
+	assert.equal(mimeOf("sample.m4v"), "video/mp4");
+	assert.equal(mimeOf("sample.aif"), "audio/aiff");
+	assert.equal(mimeOf("archive.tar.gz"), "application/octet-stream");
+	assert.equal(mimeOf("noextension"), "application/octet-stream");
 });

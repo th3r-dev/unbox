@@ -96,3 +96,64 @@ Assumptions for 0.3.0 (made without asking):
   (PDF) or styling and formulas (spreadsheet); the editor says so.
 - `main.js` grows to about 12.5 MB, mostly the Word editor (5 MB) and SheetJS (1.3 MB). Obsidian
   needs one file, so the editors are bundled and only run when first used.
+
+## 8. 0.5.0: share notes with Share Note on a self-hosted server
+
+The ask, in the owner's words: "0.5.0 need working as compactibilly test, mostly i was usage an
+sharenote and i have an probblem to shared an file via shared note server with my selfhost server".
+
+What the reproduction showed (Share Note 1.6.2, note-sx/server image of 2026-10-24, default 5 MB
+limit, `Samples.md` with one embed per section):
+
+- The share itself succeeds, but on the shared page every unbox embed is an empty rounded box with
+  its content below it. unbox puts `<div>`s inside Obsidian's `<span class="internal-embed">` inside a
+  `<p>`; Share Note re-parses the captured HTML, and the HTML parser moves the divs out of the `<p>`.
+  The embed rules (`.unbox.is-embed .unbox-body`: height cap, inner scroll) and the palette colors
+  stop applying, so the page grows to 85,000 px.
+- Anything drawn on a `<canvas>` is blank: 3D models, TGA/TIFF images, the audio waveform. The font
+  specimen falls back to the page font. Share Note copies HTML, not pixels or loaded fonts.
+- Share Note uploads `<img>`/`<video>` sources. The server accepts html, css, jpg, jpeg, png, webp, svg,
+  gif, webm and web fonts only, so the `.m4v` video and `.ico` icon get 415 Unsupported media type, and
+  their `app://…/vault/…` source stays in the published HTML, showing the sharer's folder path.
+- Pictures from in-memory blobs with no type (the docx thumbnail) are skipped by Share Note and break.
+
+Requirements:
+
+- FR-19: An embed's header and body shall sit in one wrapper `<div class="unbox is-embed">` that
+  carries the embed classes, the file kind (`data-unbox-kind`) and the palette colors, so the
+  wrapper survives Share Note's re-parse as one block and keeps its layout.
+- FR-20: In an embed, every preview that is drawn (3D model, TGA/TIFF, waveform, font specimen, icon,
+  video frame) shall also leave a hidden PNG still (`img.unbox-still`, a PNG data URL made while the preview
+  draws, kept per file so a re-render shows it at once). On a
+  shared page (`body.share-note-plugin`) the still and a one-line note show, and the live parts hide.
+- FR-21: An embed shall not put a vault path in the page: media and icons in embeds load from typed
+  blobs, never `app://` resource paths. No upload of a type the server refuses (no 415).
+- FR-22: Blob pictures shall carry their MIME type (docx/xlsx thumbnails) so Share Note uploads them.
+- FR-23: A compatibility test (`test/share-note/compat.mjs`, stdlib only) shall share a note through a
+  logging proxy to a Share Note server and fail on: a failed share, any upload status ≥ 400, `app://`
+  in the shared HTML, a drawn embed without an uploaded still, or HTML over 1 MB. `--selftest` checks
+  the HTML rules against fixtures with no server.
+
+Test matrix: every section sample, shared to the self-hosted server as a short link and as an
+encrypted link; the shared page opened in a browser and looked at.
+
+Assumptions for 0.5.0 (made without asking):
+- Share Note has no API for other plugins, so unbox shapes its own HTML instead of hooking Share Note.
+- Stills are made for embeds only: Share Note shares notes, and tabs are never captured.
+- Audio and non-webm video can't be shared (the server refuses the types), so the shared page shows
+  a still and says the file plays in Obsidian.
+- Obsidian's own embeds (PDF, mp4, mp3, png) are Obsidian's, not unbox's, and are left as they are.
+
+Result (0.5.0): the compatibility test passes for short and encrypted links, on the reused server and
+on a new empty one (25 uploads, 23 unbox embeds, no upload refused, no `app://` path). Every still
+loads on the shared page with drawn pixels (3D models, TIFF, waveform, video frame, font, icon).
+
+Found in Share Note, reported and not fixed here:
+- When an upload fails (for example 415 for `.m4v` or `.ico`), Share Note keeps the element's
+  original `app://<id>/<full folder path>` source in the published page, so the sharer's folder
+  path becomes public. unbox embeds no longer use `app://` sources, but any other plugin or
+  Obsidian embed of an unsupported type still leaks it.
+- Pictures whose type Share Note doesn't know are skipped without a notice; the page then shows a
+  broken image, with nothing in Obsidian to say so.
+- Live media left in the page keep their `blob:app://` source, so a browser opening the shared page
+  logs "Not allowed to load local resource" for each one (hidden, harmless).
