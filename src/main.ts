@@ -1,10 +1,11 @@
-import { type App, Component, FileView, Notice, Plugin, TFile, type WorkspaceLeaf, normalizePath } from "obsidian";
+import { type App, Component, FileView, Notice, Plugin, TFile, type WorkspaceLeaf, addIcon, normalizePath } from "obsidian";
+import { MARK_ICON, MARK_SVG } from "./mark.ts";
 import { allExtensions } from "./formats.ts";
 import { Preview } from "./render.ts";
 import { DEFAULTS, type Settings, settings } from "./prefs.ts";
-import { BucketSettingTab } from "./settings.ts";
+import { UnboxSettingTab } from "./settings.ts";
 
-const VIEW = "bucket-sort";
+const VIEW = "unbox";
 const EDITABLE_IMAGES = new Set(["png", "jpg", "jpeg", "webp"]);
 const NATIVE_AUDIO = ["mp3", "wav", "flac", "ogg", "m4a", "opus"];
 
@@ -22,7 +23,7 @@ class PreviewView extends FileView {
 
 	getViewType(): string { return VIEW; }
 	getDisplayText(): string { return this.file?.name ?? "Preview"; }
-	getIcon(): string { return "package-open"; }
+	getIcon(): string { return MARK_ICON; }
 
 	async onLoadFile(file: TFile): Promise<void> {
 		this.preview = this.addChild(new Preview(this.app, file, this.contentEl, false));
@@ -49,11 +50,12 @@ class PreviewEmbed extends Component {
 	}
 }
 
-export default class BucketSort extends Plugin {
+export default class Unbox extends Plugin {
 	private taken = new Map<string, string>();
 
 	async onload(): Promise<void> {
 		Object.assign(settings, DEFAULTS, (await this.loadData()) as Partial<Settings> | null);
+		addIcon(MARK_ICON, MARK_SVG);
 		const app = this.app as Internal;
 		const exts = allExtensions().filter((e) => !app.viewRegistry.isExtensionRegistered(e));
 		this.registerView(VIEW, (leaf: WorkspaceLeaf) => new PreviewView(leaf));
@@ -66,7 +68,7 @@ export default class BucketSort extends Plugin {
 		this.applyTakeOver();
 		this.register(() => this.giveBack([...this.taken.keys()]));
 
-		this.addSettingTab(new BucketSettingTab(this.app, this));
+		this.addSettingTab(new UnboxSettingTab(this.app, this));
 		this.addCommand({
 			id: "edit-image",
 			name: "Edit image",

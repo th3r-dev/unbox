@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-    <img src="docs/assets/logo-light.svg" alt="bucket-sort" width="330" height="64">
+    <img src="docs/assets/logo-light.svg" alt="unbox" width="200" height="64">
   </picture>
 </h1>
 
@@ -10,7 +10,7 @@
   <img alt="sorted in" src="https://img.shields.io/badge/sorted%20in-O(n%20%2B%20k)-6AB0AF">
 </p>
 
-<p align="center"><img src="docs/assets/social-preview.png" alt="bucket-sort previews a SQL file with rainbow syntax, a 3D model and an audio waveform inside Obsidian" width="720"></p>
+<p align="center"><img src="docs/assets/social-preview.png" alt="unbox previews a SQL file with rainbow syntax, a 3D model and an audio waveform inside Obsidian" width="720"></p>
 
 Preview the common file formats in Obsidian, and edit text, PDF, spreadsheets and Word documents.
 Open a file from the file list, or embed it in a note:
@@ -73,6 +73,17 @@ A tab that can be edited has a **Preview / Edit** switch in its header. Embeds a
   turn, flip or zoom, then save over the file or as a copy.
 
 Two commands make new files: **Create a new PDF** and **Create a new spreadsheet**.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![SQL with rainbow indents and syntax colors](docs/evidence/0.3.0/01-sql-preview.png) | ![A 3D model you can turn](docs/evidence/0.1.0/view-05-mushroom-fbx.png) |
+| ![PDF page editor](docs/evidence/0.3.1/02-pdf-text-toggle.png) | ![Spreadsheet editor with Save and the Unsaved chip](docs/evidence/0.3.1/03-sheet-unsaved.png) |
+| ![Audio waveform player](docs/evidence/0.3.0/11-audio.png) | ![Settings page with the unbox logo](docs/evidence/0.4.0/01-settings-logo.png) |
+
+The repo is private, so these images load on GitHub for signed-in members only. Obsidian can't load them.
+Inside Obsidian, the unbox mark is the tab icon for every file it opens and heads its settings page.
 
 ## Settings
 

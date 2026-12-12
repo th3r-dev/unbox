@@ -24,9 +24,9 @@ export async function renderPage(doc: PdfDoc, n: number, canvas: HTMLCanvasEleme
 export async function showFirstPage(c: Ctx): Promise<void> {
 	const doc = await openPdf(c.bytes);
 	c.owner.register(() => { void doc.destroy(); });
-	const canvas = c.body.createEl("canvas", { cls: "bucket-sort-image" });
+	const canvas = c.body.createEl("canvas", { cls: "unbox-image" });
 	await renderPage(doc, 1, canvas, 900);
-	c.body.createDiv({ cls: "bucket-sort-note", text: `Page 1 of ${doc.numPages}` });
+	c.body.createDiv({ cls: "unbox-note", text: `Page 1 of ${doc.numPages}` });
 }
 
 class TextPrompt extends Modal {
@@ -60,8 +60,8 @@ export async function showPdfEditor(c: Ctx): Promise<void> {
 	let placing = false;
 	let doc: PdfDoc | undefined;
 	const bar = c.edit ? toolbar(c.body, "Page actions") : undefined;
-	if (c.edit && isSigned(bytes)) c.body.createDiv({ cls: "bucket-sort-note is-warning", text: "Signed PDF: any change removes the signature." });
-	const grid = c.body.createDiv({ cls: "bucket-sort-pages" });
+	if (c.edit && isSigned(bytes)) c.body.createDiv({ cls: "unbox-note is-warning", text: "Signed PDF: any change removes the signature." });
+	const grid = c.body.createDiv({ cls: "unbox-pages" });
 	let observer: IntersectionObserver | undefined;
 	let refresh = () => {};
 	c.owner.register(() => { observer?.disconnect(); void doc?.destroy(); });
@@ -74,7 +74,7 @@ export async function showPdfEditor(c: Ctx): Promise<void> {
 
 	const select = (i: number) => {
 		selected = i;
-		grid.querySelectorAll(".bucket-sort-page").forEach((el, k) => {
+		grid.querySelectorAll(".unbox-page").forEach((el, k) => {
 			el.toggleClass("is-selected", k === i);
 			el.setAttribute("aria-pressed", String(k === i));
 		});
@@ -98,14 +98,14 @@ export async function showPdfEditor(c: Ctx): Promise<void> {
 			}
 		}, { rootMargin: "400px" });
 		for (let i = 0; i < pdf.numPages; i++) {
-			const card = grid.createDiv({ cls: "bucket-sort-page" });
+			const card = grid.createDiv({ cls: "unbox-page" });
 			const canvas = card.createEl("canvas", { attr: { "data-page": String(i + 1) } });
-			card.createDiv({ cls: "bucket-sort-page-label", text: `Page ${i + 1}` });
+			card.createDiv({ cls: "unbox-page-label", text: `Page ${i + 1}` });
 			if (c.edit) {
 				card.setAttribute("role", "button");
 				card.setAttribute("tabindex", "0");
 				card.setAttribute("aria-label", `Page ${i + 1} of ${pages}`);
-				card.createDiv({ cls: "bucket-sort-page-hint", text: "Click where the text goes" });
+				card.createDiv({ cls: "unbox-page-hint", text: "Click where the text goes" });
 				card.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(i); } });
 				card.addEventListener("click", (ev) => {
 					if (placing && i === selected) {

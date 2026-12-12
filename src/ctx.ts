@@ -29,17 +29,17 @@ export function stamp(): string {
 
 export function showStatus(el: HTMLElement, state: SaveState, text?: string): void {
 	el.empty();
-	el.className = `bucket-sort-status is-${state}`;
-	setIcon(el.createSpan({ cls: "bucket-sort-status-icon" }), STATUS_ICON[state]);
+	el.className = `unbox-status is-${state}`;
+	setIcon(el.createSpan({ cls: "unbox-status-icon" }), STATUS_ICON[state]);
 	el.createSpan({ text: text ?? (state === "saved" ? `${STATUS_TEXT.saved} ${stamp()}` : STATUS_TEXT[state]) });
 }
 
 export function toolbar(el: HTMLElement, label: string): HTMLElement {
-	return el.createDiv({ cls: "bucket-sort-toolbar", attr: { role: "toolbar", "aria-label": label } });
+	return el.createDiv({ cls: "unbox-toolbar", attr: { role: "toolbar", "aria-label": label } });
 }
 
 export function group(bar: HTMLElement): HTMLElement {
-	return bar.createDiv({ cls: "bucket-sort-group", attr: { role: "group" } });
+	return bar.createDiv({ cls: "unbox-group", attr: { role: "group" } });
 }
 
 export function dockStatus(c: Ctx, bar: HTMLElement): void {
@@ -47,20 +47,20 @@ export function dockStatus(c: Ctx, bar: HTMLElement): void {
 	const save = bar.querySelector(":scope > .mod-cta");
 	if (save) {
 		save.after(c.statusEl);
-		bar.createDiv({ cls: "bucket-sort-spacer" });
+		bar.createDiv({ cls: "unbox-spacer" });
 	} else {
-		bar.createDiv({ cls: "bucket-sort-spacer" });
+		bar.createDiv({ cls: "unbox-spacer" });
 		bar.appendChild(c.statusEl);
 	}
 }
 
 export function button(parent: HTMLElement, icon: string, label: string, onClick: () => unknown, opts: ButtonOptions = {}): HTMLButtonElement {
-	const cls = ["bucket-sort-action", opts.text ? "has-text" : "clickable-icon"];
+	const cls = ["unbox-action", opts.text ? "has-text" : "clickable-icon"];
 	if (opts.cta) cls.push("mod-cta");
 	if (opts.warning) cls.push("mod-warning");
 	const b = parent.createEl("button", { cls, attr: { "aria-label": label, type: "button" } });
 	if (opts.toggle) b.setAttribute("aria-pressed", "false");
-	setIcon(b.createSpan({ cls: "bucket-sort-action-icon" }), icon);
+	setIcon(b.createSpan({ cls: "unbox-action-icon" }), icon);
 	if (opts.text) b.createSpan({ text: opts.text });
 	b.addEventListener("click", () => { if (!b.disabled) void onClick(); });
 	return b;

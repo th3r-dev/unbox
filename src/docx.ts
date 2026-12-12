@@ -28,7 +28,7 @@ export function showDocx(c: Ctx): void {
 		saveButton.disabled = true;
 		dockStatus(c, bar);
 	}
-	const host = c.body.createDiv({ cls: "bucket-sort-docx" });
+	const host = c.body.createDiv({ cls: "unbox-docx" });
 	host.addEventListener("keydown", (e) => {
 		if (c.edit && (e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); e.stopPropagation(); void save(); }
 	}, true);
