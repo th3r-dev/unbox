@@ -33,7 +33,7 @@ export async function showWave(c: Ctx, bytes: Uint8Array): Promise<void> {
 	const buffer = ac.createBuffer(channelData.length, channelData[0].length, sampleRate);
 	channelData.forEach((ch, i) => buffer.copyToChannel(new Float32Array(ch), i));
 
-	const bar = toolbar(c.body);
+	const bar = toolbar(c.body, "Player");
 	const play = button(bar, "play", "Play", () => toggle());
 	const time = bar.createSpan({ cls: "bucket-sort-time", text: `0:00 / ${clock(duration)}` });
 	bar.createSpan({ cls: "bucket-sort-note", text: `${channelData.length === 1 ? "Mono" : `${channelData.length} channels`} · ${(sampleRate / 1000).toFixed(1)} kHz · decoded with audiojs` });

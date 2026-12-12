@@ -1,6 +1,6 @@
 import { type App, FuzzySuggestModal, Modal, Notice, Setting, type TFile, loadPdfJs } from "obsidian";
-import { type Ctx, button, stamp, toolbar } from "./ctx.ts";
-import { addBlank, addText, duplicatePage, insertPdf, movePage, removePage, rotatePage } from "./pdfops.ts";
+import { type Ctx, button, dockStatus, group, stamp, toolbar } from "./ctx.ts";
+import { addBlank, addText, isSigned, duplicatePage, insertPdf, movePage, removePage, rotatePage } from "./pdfops.ts";
 
 interface PdfPage { getViewport(o: { scale: number }): { width: number; height: number }; render(o: object): { promise: Promise<void> } }
 interface PdfDoc { numPages: number; getPage(n: number): Promise<PdfPage>; destroy(): Promise<void> }
@@ -51,26 +51,44 @@ class PdfPicker extends FuzzySuggestModal<TFile> {
 	onChooseItem(f: TFile): void { this.done(f); }
 }
 
+
 export async function showPdfEditor(c: Ctx): Promise<void> {
 	let bytes = c.bytes;
 	const undo: Uint8Array[] = [];
 	let selected = 0;
+	let pages = 0;
 	let placing = false;
 	let doc: PdfDoc | undefined;
-	const bar = c.edit ? toolbar(c.body) : undefined;
-	const info = c.body.createDiv({ cls: "bucket-sort-note" });
+	const bar = c.edit ? toolbar(c.body, "Page actions") : undefined;
+	if (c.edit && isSigned(bytes)) c.body.createDiv({ cls: "bucket-sort-note is-warning", text: "Signed PDF: any change removes the signature." });
 	const grid = c.body.createDiv({ cls: "bucket-sort-pages" });
 	let observer: IntersectionObserver | undefined;
+	let refresh = () => {};
 	c.owner.register(() => { observer?.disconnect(); void doc?.destroy(); });
+
+	const setPlacing = (on: boolean) => {
+		placing = on;
+		grid.toggleClass("is-placing", on);
+		refresh();
+	};
+
+	const select = (i: number) => {
+		selected = i;
+		grid.querySelectorAll(".bucket-sort-page").forEach((el, k) => {
+			el.toggleClass("is-selected", k === i);
+			el.setAttribute("aria-pressed", String(k === i));
+		});
+		refresh();
+	};
 
 	const draw = async () => {
 		observer?.disconnect();
 		await doc?.destroy();
 		doc = await openPdf(bytes);
 		const pdf = doc;
-		selected = Math.min(selected, pdf.numPages - 1);
+		pages = pdf.numPages;
+		selected = Math.min(selected, pages - 1);
 		grid.empty();
-		info.setText(`${pdf.numPages} ${pdf.numPages === 1 ? "page" : "pages"}${c.edit ? " · select a page, then use the buttons above" : ""}`);
 		observer = new IntersectionObserver((entries) => {
 			for (const e of entries) {
 				if (!e.isIntersecting) continue;
@@ -80,67 +98,82 @@ export async function showPdfEditor(c: Ctx): Promise<void> {
 			}
 		}, { rootMargin: "400px" });
 		for (let i = 0; i < pdf.numPages; i++) {
-			const card = grid.createDiv({ cls: `bucket-sort-page${i === selected && c.edit ? " is-selected" : ""}` });
+			const card = grid.createDiv({ cls: "bucket-sort-page" });
 			const canvas = card.createEl("canvas", { attr: { "data-page": String(i + 1) } });
 			card.createDiv({ cls: "bucket-sort-page-label", text: `Page ${i + 1}` });
 			if (c.edit) {
+				card.setAttribute("role", "button");
+				card.setAttribute("tabindex", "0");
+				card.setAttribute("aria-label", `Page ${i + 1} of ${pages}`);
+				card.createDiv({ cls: "bucket-sort-page-hint", text: "Click where the text goes" });
+				card.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(i); } });
 				card.addEventListener("click", (ev) => {
 					if (placing && i === selected) {
-						placing = false;
-						grid.removeClass("is-placing");
+						setPlacing(false);
 						const r = canvas.getBoundingClientRect();
 						const fx = (ev.clientX - r.left) / r.width;
 						const fy = (ev.clientY - r.top) / r.height;
 						new TextPrompt(c.app, (text) => void apply((b) => addText(b, i, fx, fy, text))).open();
 						return;
 					}
-					selected = i;
-					grid.querySelectorAll(".bucket-sort-page").forEach((el, k) => el.toggleClass("is-selected", k === i));
+					select(i);
 				});
 			}
 			observer.observe(canvas);
 		}
+		if (c.edit) select(selected);
 	};
 
-	const apply = async (op: (b: Uint8Array) => Promise<Uint8Array>, select?: (n: number) => number) => {
+	const apply = async (op: (b: Uint8Array) => Promise<Uint8Array>, after?: (n: number) => number) => {
 		try {
+			c.status("busy");
 			const next = await op(bytes);
 			undo.push(bytes);
 			bytes = next;
-			if (select) selected = select(selected);
+			if (after) selected = after(selected);
 			await c.save(bytes);
-			c.status(`Saved ${stamp()}`);
+			c.status("saved");
 			await draw();
 		} catch (e) {
+			c.status("error");
 			new Notice(e instanceof Error ? e.message : String(e));
 		}
 	};
 
 	if (bar) {
-		button(bar, "file-plus", "Add a blank page after the selected one", () => apply((b) => addBlank(b, selected + 1), (s) => s + 1), "Add page");
-		button(bar, "files", "Insert pages from another PDF after the selected one", () => new PdfPicker(c.app, c.file, (f) => {
+		const add = group(bar);
+		button(add, "file-plus-2", "Add a blank page after this one", () => apply((b) => addBlank(b, selected + 1), (s) => s + 1));
+		button(add, "file-input", "Insert pages from another PDF", () => new PdfPicker(c.app, c.file, (f) => {
 			void c.app.vault.readBinary(f).then((other) => apply((b) => insertPdf(b, new Uint8Array(other), selected + 1), (s) => s + 1));
-		}).open(), "Insert PDF");
-		button(bar, "copy", "Duplicate the selected page", () => apply((b) => duplicatePage(b, selected), (s) => s + 1));
-		button(bar, "rotate-ccw", "Turn the selected page left", () => apply((b) => rotatePage(b, selected, -90)));
-		button(bar, "rotate-cw", "Turn the selected page right", () => apply((b) => rotatePage(b, selected, 90)));
-		button(bar, "arrow-up", "Move the selected page up", () => apply((b) => movePage(b, selected, selected - 1), (s) => Math.max(0, s - 1)));
-		button(bar, "arrow-down", "Move the selected page down", () => apply((b) => movePage(b, selected, selected + 1), (s) => s + 1));
-		button(bar, "type", "Add text: then click where it goes on the selected page", () => {
-			placing = true;
-			grid.addClass("is-placing");
-			new Notice("Click on the selected page where the text should go.");
-		}, "Add text");
-		button(bar, "trash-2", "Delete the selected page", () => apply((b) => removePage(b, selected)));
-		button(bar, "undo-2", "Undo the last change", async () => {
+		}).open());
+		button(add, "copy", "Duplicate page", () => apply((b) => duplicatePage(b, selected), (s) => s + 1));
+		const turn = group(bar);
+		button(turn, "rotate-ccw", "Rotate left", () => apply((b) => rotatePage(b, selected, -90)));
+		button(turn, "rotate-cw", "Rotate right", () => apply((b) => rotatePage(b, selected, 90)));
+		const order = group(bar);
+		const up = button(order, "arrow-up", "Move page up", () => apply((b) => movePage(b, selected, selected - 1), (s) => s - 1));
+		const down = button(order, "arrow-down", "Move page down", () => apply((b) => movePage(b, selected, selected + 1), (s) => s + 1));
+		const text = button(group(bar), "type", "Add text", () => setPlacing(!placing), { text: "Text", toggle: true });
+		const back = button(group(bar), "undo-2", "Undo", async () => {
 			const prev = undo.pop();
-			if (!prev) { new Notice("Nothing to undo."); return; }
+			if (!prev) return;
 			bytes = prev;
+			c.status("busy");
 			await c.save(bytes);
-			c.status(`Undone, saved ${stamp()}`);
+			c.status("saved", `Undone ${stamp()}`);
 			await draw();
 		});
-		bar.createSpan({ cls: "bucket-sort-note", text: "Every change saves the file. Rewriting drops digital signatures." });
+		dockStatus(c, bar);
+		const del = button(bar, "trash-2", "Delete page", () => apply((b) => removePage(b, selected)), { warning: true });
+		refresh = () => {
+			up.disabled = selected <= 0;
+			down.disabled = selected >= pages - 1;
+			del.disabled = pages <= 1;
+			back.disabled = undo.length === 0;
+			text.toggleClass("is-active", placing);
+			text.setAttribute("aria-pressed", String(placing));
+		};
+		c.owner.registerDomEvent(c.body.doc, "keydown", (ev) => { if (ev.key === "Escape" && placing) setPlacing(false); });
 	}
 	await draw();
 }

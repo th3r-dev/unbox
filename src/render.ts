@@ -3,7 +3,7 @@ import { gunzip, listTar, listZip, previewEntry, readEntry, type Entry } from ".
 import { aiffToWav, officeContent, parseCsv, parseGeo, type Table } from "./extract.ts";
 import { type Kind, kindOf, langOf, sectionsOf } from "./formats.ts";
 import { type Detected, decodeText, hexDump, looksText, sniff, strings } from "./sniff.ts";
-import { type Ctx, stamp } from "./ctx.ts";
+import { type Ctx, showStatus } from "./ctx.ts";
 import { applyPalette, settings } from "./prefs.ts";
 import { textEditor } from "./text.ts";
 
@@ -54,15 +54,21 @@ function showText(c: Ctx, text: string, lang: string): void {
 	const shown = truncated ? text.slice(0, MAX_TEXT) : text;
 	if (truncated) note(c.body, `Showing the first ${MAX_TEXT.toLocaleString()} of ${text.length.toLocaleString()} characters, so this file can't be edited here.`, c.edit);
 	const el = c.body.createDiv({ cls: "bucket-sort-code" });
-	const counts = settings.lineNumbers ? c.body.createDiv({ cls: "bucket-sort-textbar" }) : undefined;
+	const foot = settings.lineNumbers || c.edit ? c.body.createDiv({ cls: "bucket-sort-textbar" }) : undefined;
+	const counts = settings.lineNumbers ? foot?.createSpan() : undefined;
+	if (foot && c.edit && !truncated) {
+		foot.createDiv({ cls: "bucket-sort-spacer" });
+		foot.appendChild(c.statusEl);
+		c.status("idle");
+	}
 	let timer = 0;
 	const editable = c.edit && !truncated;
 	const describe = () => counts?.setText(`${editor.view.state.doc.lines.toLocaleString()} lines · ${editor.view.state.doc.length.toLocaleString()} characters${truncated ? " shown" : ""}`);
 	const editor = textEditor(el, shown, lang, editable, editable ? (t) => {
 		describe();
-		c.status("Unsaved changes");
+		c.status("dirty");
 		window.clearTimeout(timer);
-		timer = window.setTimeout(() => { timer = 0; void c.save(t).then(() => c.status(`Saved ${stamp()}`)); }, SAVE_DELAY);
+		timer = window.setTimeout(() => { timer = 0; void c.save(t).then(() => c.status("saved"), () => c.status("error")); }, SAVE_DELAY);
 	} : undefined);
 	describe();
 	c.owner.register(() => {
@@ -279,7 +285,7 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 	}
 	const canEdit = !embed && editable(kind, ext, bytes);
 	const mode: Mode = canEdit ? (modes.get(file.path) ?? (kind === "pdf" ? "edit" : "preview")) : "preview";
-	const status = head.createSpan({ cls: "bucket-sort-status", attr: { "aria-live": "polite" } });
+	const statusEl = head.createSpan({ cls: "bucket-sort-status", attr: { "aria-live": "polite" } });
 	if (canEdit && redraw) modeSwitch(head, mode, (m) => { modes.set(file.path, m); redraw(); });
 	const c: Ctx = {
 		app, file, ext, bytes, body, owner, detected, embed,
@@ -288,7 +294,8 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 			if (typeof data === "string") await app.vault.modify(file, data);
 			else await app.vault.modifyBinary(file, data.slice().buffer);
 		},
-		status: (text) => status.setText(text),
+		statusEl,
+		status: (state, text) => showStatus(statusEl, state, text),
 	};
 	try {
 		await RENDERERS[kind](c);
