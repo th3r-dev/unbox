@@ -77,3 +77,17 @@ export function allExtensions(): string[] {
 	const exts = SECTIONS.flatMap(([, list]) => list.split(" ")).concat([...kindByExt.keys()]);
 	return [...new Set(exts.map((e) => e.split(".").pop() ?? e))];
 }
+
+const MIME: Record<string, string> = {
+	png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp",
+	svg: "image/svg+xml", tif: "image/tiff", tiff: "image/tiff", ico: "image/x-icon", cur: "image/x-icon", heic: "image/heic",
+	emf: "image/emf", wmf: "image/wmf",
+	aif: "audio/aiff", aiff: "audio/aiff", wma: "audio/x-ms-wma", mp3: "audio/mpeg", wav: "audio/wav", flac: "audio/flac",
+	ogg: "audio/ogg", m4a: "audio/mp4", opus: "audio/ogg", mid: "audio/midi",
+	"3gp": "video/3gpp", asf: "video/x-ms-asf", avi: "video/x-msvideo", flv: "video/x-flv", m4v: "video/mp4",
+	mpg: "video/mpeg", mpeg: "video/mpeg", vob: "video/mpeg", wmv: "video/x-ms-wmv", ts: "video/mp2t", webm: "video/webm",
+};
+
+export function mimeOf(name: string): string {
+	return MIME[name.slice(name.lastIndexOf(".") + 1).toLowerCase()] ?? "application/octet-stream";
+}

@@ -32,7 +32,7 @@ export function canParseModel(ext: string): boolean {
 	return ext in PARSERS;
 }
 
-export function showModel(el: HTMLElement, bytes: Uint8Array, ext: string, owner: Component): string {
+export function showModel(el: HTMLElement, bytes: Uint8Array, ext: string, owner: Component, onFirstFrame?: (canvas: HTMLCanvasElement) => void): string {
 	const model = PARSERS[ext](bytes);
 	const scene = new THREE.Scene();
 	scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.2));
@@ -63,6 +63,8 @@ export function showModel(el: HTMLElement, bytes: Uint8Array, ext: string, owner
 	const observer = new ResizeObserver(resize);
 	observer.observe(el);
 	resize();
+	renderer.render(scene, camera);
+	onFirstFrame?.(renderer.domElement);
 	renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
 
 	owner.register(() => {
