@@ -23,7 +23,7 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip}
-img{max-width:100%;display:block}
+cav-img{display:block;max-width:100%;overflow:hidden}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--teal-ink);outline-offset:2px}
 code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
@@ -70,9 +70,8 @@ nav a:hover{color:var(--ink);background:var(--paper2)}
 .files b{flex:none;min-width:42px;padding:1px 6px;border-radius:8px;color:#17151f;font:500 12px var(--mono);text-align:center}
 .files span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pane{display:flex;flex-direction:column}
-.view{position:relative;aspect-ratio:1100/620;background:#1e1e1e;overflow:hidden}
-.view img{position:absolute;inset:0}
-.view img{width:100%;height:100%;object-fit:cover;object-position:top left}
+.view{position:relative;aspect-ratio:1100/600;background:#1e1e1e;overflow:hidden}
+.view cav-img{position:absolute;inset:0;width:100%;height:100%}
 .cap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;border-top:1px solid var(--o-line);background:var(--o-bg2);color:var(--o-muted);font-size:13px}
 .cap strong{color:var(--o-text);font-weight:600}
 
@@ -92,13 +91,13 @@ nav a:hover{color:var(--ink);background:var(--paper2)}
 
 .edits{display:grid;gap:clamp(36px,5vw,64px)}
 .edits article{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(20px,3vw,48px);align-items:center}
-.edits article:nth-child(even) img{order:2}
-.edits img{border-radius:12px;box-shadow:0 18px 44px -26px rgb(0 0 0/.5);max-height:420px;width:100%;object-fit:cover;object-position:top left;background:#1e1e1e}
+.edits article:nth-child(even) cav-img{order:2}
+.edits cav-img{border-radius:12px;box-shadow:0 18px 44px -26px rgb(0 0 0/.5);width:100%;background:#1e1e1e}
 .edits h3{font-size:clamp(20px,2vw,24px)}
 .edits p{margin-top:8px;color:var(--ink2);font-size:16px;max-width:42ch}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
 .pair figure{margin:0}
-.pair img{aspect-ratio:16/10}
+.pair cav-img{aspect-ratio:16/10 !important}
 .pair figcaption{margin-top:16px}
 
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px;margin-top:28px}
@@ -118,9 +117,8 @@ pre{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:var(--paper2
 footer{border-top:1px solid var(--line);padding-block:28px;color:var(--ink2);font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:center}
 
-@media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"text" "app"}.head,.install,.edits article{grid-template-columns:minmax(0,1fr)}.edits article:nth-child(even) img{order:0}.steps{grid-template-columns:minmax(0,1fr);gap:28px}}
-@media(max-width:640px){.body{grid-template-columns:minmax(0,1fr)}.files{height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--o-line)}.pair{grid-template-columns:minmax(0,1fr)}.edits img{aspect-ratio:4/3;max-height:none}.sections{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.files .dir{display:none}.files li{flex:none}.files span{display:none}.edits{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:120px 30px minmax(0,1fr)}nav a.hide{display:none}}
-@media(prefers-reduced-motion:no-preference){.view img{transition:opacity .2s}}
+@media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"text" "app"}.head,.install,.edits article{grid-template-columns:minmax(0,1fr)}.edits article:nth-child(even) cav-img{order:0}.steps{grid-template-columns:minmax(0,1fr);gap:28px}}
+@media(max-width:640px){.body{grid-template-columns:minmax(0,1fr)}.files{height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--o-line)}.pair{grid-template-columns:minmax(0,1fr)}.sections{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.files .dir{display:none}.files li{flex:none}.files span{display:none}.edits{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:120px 30px minmax(0,1fr)}nav a.hide{display:none}}
 </style>
 </head>
 <body>
@@ -157,7 +155,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 
 			<div class="body">
 				<ul class="files" id="files" aria-label="Files in the vault"><li class="dir">samples</li></ul>
 				<div class="pane">
-					<div class="view"><img id="shot" src="shots/fbx.webp" alt="" width="1100" height="640"></div>
+					<div class="view"><cav-img id="shot" src="shots/fbx.webp" alt="unbox previewing mushroom.fbx"></cav-img></div>
 					<p class="cap" id="cap" aria-live="polite"></p>
 				</div>
 			</div>
@@ -182,12 +180,12 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 
 				<p class="lede">Switch a preview to Edit. Text saves as you type; the editors have a Save button that stays dimmed until there is something to save, and a chip that says Unsaved, Saving or Saved.</p>
 			</div>
 			<div class="edits">
-				<article><img src="shots/sql-edit.webp" alt="A SQL file with rainbow indents, rainbow brackets, syntax colors and line numbers"><div><h3>Text and code</h3><p>Rainbow indents and brackets, syntax colors and line numbers, each one a setting. Saves keep the file's line endings.</p></div></article>
-				<article><img src="shots/pdf.webp" alt="The PDF page editor with the Text tool on and a page selected"><div><h3>PDF pages</h3><p>Add, insert, duplicate, turn, move and delete pages, add text where you click, and undo. Delete sits apart, in red.</p></div></article>
-				<article><img src="shots/xlsx.webp" alt="A spreadsheet open as an editable grid, with Save and an Unsaved chip"><div><h3>Spreadsheets</h3><p>xlsx, xls and ods as a grid with sheet tabs. Values are saved; formatting and formulas are not.</p></div></article>
+				<article><cav-img src="shots/sql-edit.webp" alt="A SQL file with rainbow indents, rainbow brackets, syntax colors and line numbers" style="aspect-ratio:1100/252"></cav-img><div><h3>Text and code</h3><p>Rainbow indents and brackets, syntax colors and line numbers, each one a setting. Saves keep the file's line endings.</p></div></article>
+				<article><cav-img src="shots/pdf.webp" alt="The PDF page editor with the Text tool on and a page selected" style="aspect-ratio:1100/471"></cav-img><div><h3>PDF pages</h3><p>Add, insert, duplicate, turn, move and delete pages, add text where you click, and undo. Delete sits apart, in red.</p></div></article>
+				<article><cav-img src="shots/xlsx.webp" alt="A spreadsheet open as an editable grid, with Save and an Unsaved chip" style="aspect-ratio:1100/471"></cav-img><div><h3>Spreadsheets</h3><p>xlsx, xls and ods as a grid with sheet tabs. Values are saved; formatting and formulas are not.</p></div></article>
 				<div class="pair">
-					<figure><img src="shots/docxedit.webp" alt="A Word document open in the editor"><figcaption><h3>Word</h3><p>docx opens in a full Word editor to change and save.</p></figcaption></figure>
-					<figure><img src="shots/image.webp" alt="The image editor dialog cropping a picture"><figcaption><h3>Images</h3><p>Crop, turn, flip and zoom png, jpg and webp, then save over the file or as a copy.</p></figcaption></figure>
+					<figure><cav-img src="shots/docxedit.webp" alt="A Word document open in the editor"></cav-img><figcaption><h3>Word</h3><p>docx opens in a full Word editor to change and save.</p></figcaption></figure>
+					<figure><cav-img src="shots/image.webp" alt="The image editor dialog cropping a picture"></cav-img><figcaption><h3>Images</h3><p>Crop, turn, flip and zoom png, jpg and webp, then save over the file or as a copy.</p></figcaption></figure>
 				</div>
 			</div>
 		</div>
@@ -218,7 +216,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 
 				</ol>
 				<p class="note">The repository is private for now, so the release needs access to th3r-dev/unbox. Needs Obsidian 1.15 or later. Tested on desktop; not yet on mobile.</p>
 			</div>
-			<figure class="shot" style="margin:0"><img src="shots/settings.webp" alt="unbox settings: the unbox logo and version, then switches for line numbers, rainbow indent, rainbow brackets, syntax colors and wrapping"></figure>
+			<figure class="shot" style="margin:0"><cav-img src="shots/settings.webp" alt="unbox settings: the unbox logo and version, then switches for line numbers, rainbow indent, rainbow brackets, syntax colors and wrapping" style="aspect-ratio:1100/856"></cav-img></figure>
 		</div>
 	</section>
 </main>
@@ -230,6 +228,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 
 	</div>
 </footer>
 
+<script src="vendor/cavimg.js"></script>
 <script>
 {
 	const pastel = ["var(--c0)", "var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
@@ -259,8 +258,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 
 	const show = (i) => {
 		const [name, ext, section, what] = files[i];
 		buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
-		shot.src = `shots/${ext}.webp`;
-		shot.alt = `unbox previewing ${name}: ${what}`;
+		shot.setAttribute("src", `shots/${ext}.webp`);
+		shot.setAttribute("alt", `unbox previewing ${name}: ${what}`);
 		tabname.textContent = name;
 		cap.innerHTML = "";
 		const strong = document.createElement("strong");
