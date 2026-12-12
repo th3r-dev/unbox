@@ -74,6 +74,17 @@ A tab that can be edited has a **Preview / Edit** switch in its header. Embeds a
 
 Two commands make new files: **Create a new PDF** and **Create a new spreadsheet**.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![SQL with rainbow indents and syntax colors](docs/evidence/0.3.0/01-sql-preview.png) | ![A 3D model you can turn](docs/evidence/0.1.0/view-05-mushroom-fbx.png) |
+| ![PDF page editor](docs/evidence/0.3.1/02-pdf-text-toggle.png) | ![Spreadsheet editor with Save and the Unsaved chip](docs/evidence/0.3.1/03-sheet-unsaved.png) |
+| ![Audio waveform player](docs/evidence/0.3.0/11-audio.png) | ![Settings page with the unbox logo](docs/evidence/0.4.0/01-settings-logo.png) |
+
+The repo is private, so these images load on GitHub for signed-in members only. Obsidian can't load them.
+Inside Obsidian, the unbox mark is the tab icon for every file it opens and heads its settings page.
+
 ## Settings
 
 - Text: line numbers and line count, rainbow indent, rainbow brackets, syntax colors, wrap long lines.

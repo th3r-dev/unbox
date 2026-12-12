@@ -1,4 +1,5 @@
-import { type App, type Plugin, PluginSettingTab, type SettingDefinition, type SettingDefinitionItem } from "obsidian";
+import { type App, type Plugin, PluginSettingTab, type SettingDefinition, type SettingDefinitionItem, setIcon } from "obsidian";
+import { MARK_ICON } from "./mark.ts";
 import { DEFAULTS, PALETTES, type Settings, applyPalette, settings } from "./prefs.ts";
 
 export interface SettingsHost extends Plugin {
@@ -25,6 +26,17 @@ export class UnboxSettingTab extends PluginSettingTab {
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		const toggle = (key: keyof Settings, name: string, desc: string): SettingDefinition => ({ name, desc, control: { type: "toggle", key, defaultValue: DEFAULTS[key] as boolean } });
 		return [
+			{
+				name: "unbox",
+				searchable: false,
+				render: (setting) => {
+					setting.settingEl.addClass("unbox-brand");
+					setIcon(setting.settingEl.createDiv({ cls: "unbox-brand-mark" }), MARK_ICON);
+					setting.settingEl.prepend(setting.settingEl.lastElementChild as HTMLElement);
+					setting.nameEl.setText("unbox");
+					setting.descEl.setText(`Version ${this.host.manifest.version}. Preview 210 file types, and edit text, PDF, spreadsheets, Word documents and images.`);
+				},
+			},
 			{
 				type: "group",
 				heading: "Text",

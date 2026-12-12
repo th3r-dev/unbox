@@ -618,3 +618,25 @@
 	color: var(--text-normal);
 	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--bs-c4) 80%, var(--bs-ink));
 }
+
+.unbox-brand {
+	gap: var(--size-4-4);
+	padding-bottom: var(--size-4-4);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.unbox-brand-mark {
+	display: flex;
+	flex: none;
+	color: var(--text-normal);
+}
+
+.unbox-brand-mark svg {
+	width: 56px;
+	height: 56px;
+}
+
+.unbox-brand .setting-item-name {
+	font-size: var(--font-ui-larger);
+	font-weight: var(--font-bold);
+}
