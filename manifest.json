@@ -1,7 +1,7 @@
 {
 	"id": "bucket-sort",
 	"name": "bucket-sort",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"minAppVersion": "1.15.0",
 	"description": "Preview the common file formats and embed them with ![[file.ext]]. Edit text, PDF pages, spreadsheets and Word documents, with rainbow indents and line numbers for code.",
 	"author": "th3r-dev",

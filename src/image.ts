@@ -2,7 +2,7 @@ import Uppy from "@uppy/core";
 import ImageEditor from "@uppy/image-editor";
 import "@uppy/image-editor/css/style.css";
 import { type App, Modal, Notice, type TFile, normalizePath } from "obsidian";
-import { button, toolbar } from "./ctx.ts";
+import { button } from "./ctx.ts";
 import { applyPalette } from "./prefs.ts";
 
 const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
@@ -26,7 +26,6 @@ export class ImageEditModal extends Modal {
 		this.setTitle(`Edit ${this.file.name}`);
 		const type = MIME[this.file.extension.toLowerCase()] ?? "image/png";
 		const bytes = await this.app.vault.readBinary(this.file);
-		const bar = toolbar(this.contentEl);
 		const stage = this.contentEl.createDiv({ cls: "bucket-sort-image-stage" });
 		const uppy = new Uppy({ autoProceed: false });
 		this.uppy = uppy;
@@ -37,7 +36,10 @@ export class ImageEditModal extends Modal {
 		if (!editor || !file) { new Notice("The image editor could not start."); this.close(); return; }
 		editor.selectFile(file);
 
+		const actions = this.contentEl.createDiv({ cls: "modal-button-container" });
+		const buttons: HTMLButtonElement[] = [];
 		const finish = (asCopy: boolean) => {
+			buttons.forEach((b) => { b.disabled = true; });
 			uppy.once("file-editor:complete", (edited) => {
 				void (async () => {
 					const data = await (edited.data as Blob).arrayBuffer();
@@ -54,9 +56,11 @@ export class ImageEditModal extends Modal {
 			});
 			editor.save();
 		};
-		button(bar, "copy-plus", "Save as a copy", () => finish(true), "Save as copy");
-		button(bar, "save", "Save over the original", () => finish(false), "Save");
-		button(bar, "x", "Cancel", () => this.close(), "Cancel");
+		buttons.push(
+			button(actions, "x", "Close without saving", () => this.close(), { text: "Cancel" }),
+			button(actions, "copy-plus", `Save as a new file next to ${this.file.name}`, () => finish(true), { text: "Save as copy" }),
+			button(actions, "save", `Save over ${this.file.name}`, () => finish(false), { text: "Save", cta: true }),
+		);
 	}
 
 	onClose(): void {

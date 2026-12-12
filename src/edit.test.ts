@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { PDFDocument } from "pdf-lib";
 import { coerce, columnName, readBook, writeBook } from "./book.ts";
-import { addBlank, addText, blankPdf, duplicatePage, insertPdf, movePage, pageCount, removePage, rotatePage } from "./pdfops.ts";
+import { addBlank, addText, blankPdf, isSigned, duplicatePage, insertPdf, movePage, pageCount, removePage, rotatePage } from "./pdfops.ts";
 
 void test("T-14 PDF pages: add, duplicate, move, rotate, insert, delete, add text", async () => {
 	let pdf = await blankPdf();
@@ -67,4 +67,11 @@ void test("T-16 rainbow: syntax tokens, indent levels, bracket depths", async ()
 	assert.deepEqual(indentLevels("        ", { tab: false, size: 4 }), [[0, 4], [4, 8]]);
 	assert.deepEqual(indentLevels("\t\t", { tab: true, size: 1 }), [[0, 1], [1, 2]]);
 	assert.deepEqual(bracketDepths("f(a[1], {b: (2)})", 0, 17), [[1, 0], [3, 1], [5, 1], [8, 1], [12, 2], [14, 2], [15, 1], [16, 0]]);
+});
+
+void test("T-17 isSigned spots a signature dictionary only", async () => {
+	const plain = await blankPdf();
+	assert.equal(isSigned(plain), false);
+	const signed = new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Sig /ByteRange [0 10 20 30] >> endobj");
+	assert.equal(isSigned(signed), true);
 });

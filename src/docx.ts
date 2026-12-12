@@ -3,23 +3,30 @@ import { DocxEditor, type DocxEditorRef } from "@docx-editor.dev/react";
 import { Notice } from "obsidian";
 import { createElement, createRef } from "react";
 import { createRoot } from "react-dom/client";
-import { type Ctx, button, stamp, toolbar } from "./ctx.ts";
+import { type Ctx, button, dockStatus, toolbar } from "./ctx.ts";
 
 export function showDocx(c: Ctx): void {
 	const ref = createRef<DocxEditorRef>();
 	let dirty = false;
 	let touched = false;
+	let saveButton: HTMLButtonElement | undefined;
+	const markDirty = (on: boolean) => {
+		dirty = on;
+		if (saveButton) saveButton.disabled = !on;
+	};
 	const save = async () => {
+		c.status("busy");
 		const out = await ref.current?.save();
-		if (!out) { new Notice("Could not save the document."); return; }
+		if (!out) { c.status("error"); new Notice("Could not save the document."); return; }
 		await c.save(new Uint8Array(out));
-		dirty = false;
-		c.status(`Saved ${stamp()}`);
+		markDirty(false);
+		c.status("saved");
 	};
 	if (c.edit) {
-		const bar = toolbar(c.body);
-		button(bar, "save", "Save", save, "Save");
-		bar.createSpan({ cls: "bucket-sort-note", text: "Press Save (or Ctrl/Cmd+S) to write the .docx." });
+		const bar = toolbar(c.body, "Document actions");
+		saveButton = button(bar, "save", "Save (Ctrl/Cmd+S)", save, { text: "Save", cta: true });
+		saveButton.disabled = true;
+		dockStatus(c, bar);
 	}
 	const host = c.body.createDiv({ cls: "bucket-sort-docx" });
 	host.addEventListener("keydown", (e) => {
@@ -35,7 +42,7 @@ export function showDocx(c: Ctx): void {
 		localFonts: "off",
 		fonts: [],
 		onSave: () => void save(),
-		onChange: () => { if (c.edit && touched && !dirty) { dirty = true; c.status("Unsaved changes"); } },
+		onChange: () => { if (c.edit && touched && !dirty) { markDirty(true); c.status("dirty"); } },
 	}));
 	c.owner.register(() => {
 		if (dirty) new Notice(`${c.file.name}: unsaved document changes were dropped.`);

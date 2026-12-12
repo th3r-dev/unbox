@@ -1,6 +1,6 @@
 import { Notice } from "obsidian";
 import { type Cell, canWrite, coerce, columnName, readBook, width, writeBook } from "./book.ts";
-import { type Ctx, button, stamp, toolbar } from "./ctx.ts";
+import { type Ctx, button, dockStatus, group, toolbar } from "./ctx.ts";
 
 const MAX_ROWS = 5000;
 
@@ -11,21 +11,29 @@ export function showSheet(c: Ctx): void {
 	let at: [number, number] = [0, 0];
 	let dirty = false;
 	const editable = c.edit && canWrite(c.ext);
-	const bar = editable ? toolbar(c.body) : undefined;
+	const bar = editable ? toolbar(c.body, "Spreadsheet actions") : undefined;
+	let saveButton: HTMLButtonElement | undefined;
 	const tabs = c.body.createDiv({ cls: "bucket-sort-sheet-tabs" });
 	const wrap = c.body.createDiv({ cls: "bucket-sort-table bucket-sort-grid" });
 	if (c.edit && !editable) c.body.createDiv({ cls: "bucket-sort-note is-warning", text: `.${c.ext} can be viewed here but not saved. Save as .xlsx in a spreadsheet app to edit it.` });
 
 	const save = async () => {
 		try {
+			c.status("busy");
 			await c.save(writeBook(sheets, c.ext));
 			dirty = false;
-			c.status(`Saved ${stamp()}`);
+			if (saveButton) saveButton.disabled = true;
+			c.status("saved");
 		} catch (e) {
+			c.status("error");
 			new Notice(`Could not save: ${e instanceof Error ? e.message : String(e)}`);
 		}
 	};
-	const changed = () => { dirty = true; c.status("Unsaved changes"); };
+	const changed = () => {
+		dirty = true;
+		if (saveButton) saveButton.disabled = false;
+		c.status("dirty");
+	};
 
 	const draw = () => {
 		tabs.empty();
@@ -70,13 +78,17 @@ export function showSheet(c: Ctx): void {
 
 	if (bar) {
 		const edit = (fn: (d: Cell[][]) => void) => { fn(sheets[current].data); changed(); draw(); };
-		button(bar, "save", "Save", save, "Save");
-		button(bar, "between-horizontal-start", "Add a row below the selected cell", () => edit((d) => d.splice(at[0] + 1, 0, [])), "Add row");
-		button(bar, "between-vertical-start", "Add a column after the selected cell", () => edit((d) => d.forEach((r) => { if (r.length > at[1]) r.splice(at[1] + 1, 0, null); })), "Add column");
-		button(bar, "rows-3", "Delete the selected row", () => edit((d) => d.splice(at[0], 1)));
-		button(bar, "columns-3", "Delete the selected column", () => edit((d) => d.forEach((r) => r.splice(at[1], 1))));
-		button(bar, "plus", "Add a sheet", () => { sheets.push({ name: `Sheet${sheets.length + 1}`, data: [[]] }); current = sheets.length - 1; changed(); draw(); });
-		bar.createSpan({ cls: "bucket-sort-note", text: "Saving keeps cell values. Formatting, formulas and charts are not kept." });
+		saveButton = button(bar, "save", "Save (Ctrl/Cmd+S)", save, { text: "Save", cta: true });
+		saveButton.disabled = true;
+		const add = group(bar);
+		button(add, "between-horizontal-start", "Add row below", () => edit((d) => d.splice(at[0] + 1, 0, [])));
+		button(add, "between-vertical-start", "Add column to the right", () => edit((d) => d.forEach((r) => { if (r.length > at[1]) r.splice(at[1] + 1, 0, null); })));
+		button(add, "file-plus-2", "Add sheet", () => { sheets.push({ name: `Sheet${sheets.length + 1}`, data: [[]] }); current = sheets.length - 1; changed(); draw(); });
+		const remove = group(bar);
+		button(remove, "rows-3", "Delete row", () => edit((d) => d.splice(at[0], 1)), { warning: true });
+		button(remove, "columns-3", "Delete column", () => edit((d) => d.forEach((r) => r.splice(at[1], 1))), { warning: true });
+		bar.createSpan({ cls: "bucket-sort-tag bucket-sort-info", text: "Values only", attr: { "aria-label": "Saving keeps cell values. Formatting, formulas and charts are not kept.", tabindex: "0" } });
+		dockStatus(c, bar);
 		c.owner.register(() => { if (dirty) new Notice(`${c.file.name}: unsaved spreadsheet changes were dropped.`); });
 	}
 	draw();

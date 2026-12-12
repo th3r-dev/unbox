@@ -58,3 +58,8 @@ export const addText = (bytes: Uint8Array, index: number, fx: number, fy: number
 	if (page.getRotation().angle !== 0) throw new Error("Turn the page back to upright before adding text");
 	page.drawText(text, { x: fx * page.getWidth(), y: (1 - fy) * page.getHeight() - size, size, font, color: rgb(0.13, 0.13, 0.16) });
 });
+
+export function isSigned(bytes: Uint8Array): boolean {
+	const text = new TextDecoder("latin1").decode(bytes);
+	return /\/ByteRange\s*\[/.test(text) && /\/Type\s*\/Sig\b/.test(text);
+}
