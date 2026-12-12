@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="obsidian" src="https://img.shields.io/badge/obsidian-%E2%89%A51.15-483699?logo=obsidian&logoColor=white">
-  <img alt="sorted in" src="https://img.shields.io/badge/sorted%20in-O(n%20%2B%20k)-6AB0AF">
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-6AB0AF"></a>
 </p>
 
 <p align="center"><img src="docs/assets/social-preview.png" alt="unbox previews a SQL file with rainbow syntax, a 3D model and an audio waveform inside Obsidian" width="720"></p>
@@ -128,3 +128,7 @@ version and opens the `dev` → `main` pull request, and merging that PR publish
   [pdf-lib](https://pdf-lib.js.org), images [Uppy's image editor](https://uppy.io/docs/image-editor/),
   audio [audiojs](https://github.com/audiojs/audio)'s decoder and syntax colors
   [rainbow-code](https://www.npmjs.com/package/rainbow-code).
+
+## License
+
+[MIT](LICENSE). The sample files in `samples/` keep their own licenses, listed in [`samples/README.md`](samples/README.md).
