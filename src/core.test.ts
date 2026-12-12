@@ -65,7 +65,9 @@ void test("T-2 registration list is single-segment and includes the explicit kin
 	assert.ok(exts.includes("gz") && exts.includes("docx") && exts.includes("tiff"));
 	assert.equal(new Set(exts).size, exts.length);
 	assert.equal(kindOf("FBX"), "model");
-	assert.equal(kindOf("docx"), "auto");
+	assert.equal(kindOf("docx"), "word");
+	assert.equal(kindOf("xlsx"), "sheet");
+	assert.equal(kindOf("pdf"), "pdf");
 	assert.equal(langOf("py"), "python");
 	assert.equal(langOf("rs"), "rs");
 });

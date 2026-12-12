@@ -1,6 +1,6 @@
 {
 	"name": "bucket-sort",
-	"version": "0.1.0",
+	"version": "0.3.0",
 	"private": true,
 	"type": "module",
 	"scripts": {
@@ -12,7 +12,14 @@
 	},
 	"license": "UNLICENSED",
 	"devDependencies": {
+		"@codemirror/commands": "^6.11.2",
+		"@codemirror/language": "^6.13.1",
+		"@codemirror/search": "^6.7.3",
+		"@codemirror/state": "^6.7.6",
+		"@codemirror/view": "^6.43.13",
 		"@types/node": "^26.6.12",
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
 		"@types/three": "^0.187.0",
 		"esbuild": "^0.28.2",
 		"eslint": "^9.39.5",
@@ -22,6 +29,17 @@
 		"typescript-eslint": "^8.75.0"
 	},
 	"dependencies": {
+		"@audio/decode": "^4.4.0",
+		"@docx-editor.dev/core": "^2.44.0",
+		"@docx-editor.dev/fonts": "^2.44.0",
+		"@docx-editor.dev/react": "^2.44.0",
+		"@uppy/core": "^6.3.2",
+		"@uppy/image-editor": "^5.0.1",
+		"node-xlsx": "^0.25.0",
+		"pdf-lib": "^1.17.1",
+		"rainbow-code": "^2.1.7",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
 		"three": "^0.187.0"
 	},
 	"overrides": {
