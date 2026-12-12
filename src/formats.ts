@@ -1,4 +1,4 @@
-export type Kind = "auto" | "csv" | "html" | "image" | "raster" | "media" | "font" | "model" | "geo" | "zip" | "archive" | "pdf";
+export type Kind = "auto" | "csv" | "html" | "image" | "raster" | "media" | "font" | "model" | "geo" | "zip" | "archive" | "pdf" | "sheet" | "word";
 
 export const SECTIONS: [string, string][] = [
 	["Text Files", "doc docx eml msg odt pages rtf tex txt wpd"],
@@ -37,6 +37,9 @@ const KINDS: Partial<Record<Kind, string>> = {
 	font: "otf ttf woff woff2",
 	model: "3ds dae fbx obj stl ply",
 	geo: "gpx kml osm",
+	sheet: "xlsx xlsm xls ods numbers",
+	word: "docx",
+	pdf: "pdf",
 };
 
 const LANG: Record<string, string> = {

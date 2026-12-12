@@ -1,6 +1,7 @@
 # bucket-sort
 
-Preview the common file formats in Obsidian. Open a file from the file list, or embed it in a note:
+Preview the common file formats in Obsidian, and edit text, PDF, spreadsheets and Word documents.
+Open a file from the file list, or embed it in a note:
 
 ```markdown
 ![[report.docx]]
@@ -21,25 +22,53 @@ still opens as a ZIP.
 
 | The file is | You get |
 |---|---|
-| Text, code, settings, logs, PEM keys, subtitles | Highlighted text (Obsidian's own code blocks) |
-| CSV / TSV | A table |
-| HTML | The page in a sandbox (no scripts, no network), plus the source |
-| Word, PowerPoint, OpenDocument text | The document's text, its thumbnail if it has one, and the file list |
-| Excel, OpenDocument spreadsheet | The first sheet as a table |
+| Text, code, settings, logs, PEM keys, subtitles | A code view with rainbow indents, rainbow brackets, syntax colors, line numbers and a line count. **Edit** to change it |
+| CSV / TSV | A table. **Edit** shows the raw text |
+| HTML | The page in a sandbox (no scripts, no network). **Edit** shows the source |
+| PDF | Every page. Add, insert, duplicate, turn, move and delete pages, and add text |
+| Word (.docx) | A Word editor. **Edit**, then Save |
+| Excel, OpenDocument spreadsheet (xlsx, xlsm, xls, ods) | A grid with sheet tabs. **Edit** cells, rows, columns and sheets, then Save |
+| PowerPoint, OpenDocument text | The document's text, its thumbnail if it has one, and the file list |
 | ZIP-based files (zip, apk, jar, xpi, crx, ipa, sketch, pages, key, numbers, pkpass…) | Preview image if there is one, then the files inside |
 | tar, tar.gz, gz | The files inside, or the unpacked text |
 | OBJ, STL, FBX, DAE, 3DS, PLY | A 3D view you can turn and zoom |
 | TIFF, TGA | The image |
 | ICO, CUR, HEIC | The image, when the app can draw it |
-| AIFF | Plays (converted to WAV first) |
+| AIFF, WMA and other audio | A waveform you can play and click to seek |
 | M4V, AVI, WMV, FLV, MPG, TS… | Plays when the app's player can |
 | TTF, OTF, WOFF, WOFF2 | A type specimen |
 | GPX, KML, OSM | The tracks and points drawn on a map, plus the source |
 | PDF-based files (for example Illustrator `.ai`) | Page 1 |
 | Anything else | The text found inside and the first 256 bytes in hex |
 
-Formats Obsidian already opens (Markdown, PDF, PNG, JPG, GIF, SVG, MP3, MP4 and the others) stay with
-Obsidian. Files over 64 MB aren't read; audio and video still stream.
+Formats Obsidian already opens (Markdown, PNG, JPG, GIF, SVG, MP3, MP4 and the others) stay with
+Obsidian, except PDF, which opens in the plugin's editor. Files over 64 MB aren't read; audio and video
+still stream.
+
+## Editing
+
+A tab that can be edited has a **Preview / Edit** switch in its header. Embeds are always read-only.
+
+- **Text, code, CSV, HTML** save on their own a moment after you stop typing. Line endings stay as
+  they were. Files over 200,000 characters and UTF-16 files open read-only.
+- **PDF** saves after every page change. Undo goes back one change at a time. To add text, press
+  Add text, click where it goes on the selected page and type it. Rewriting a PDF drops any digital
+  signature.
+- **Spreadsheets** save when you press Save (or Ctrl/Cmd+S in a cell). Values are kept; formatting,
+  formulas and charts are not.
+- **Word** saves when you press Save (or Ctrl/Cmd+S).
+- **Images** (png, jpg, webp): run **Edit image** from the command palette or the file menu to crop,
+  turn, flip or zoom, then save over the file or as a copy.
+
+Two commands make new files: **Create a new PDF** and **Create a new spreadsheet**.
+
+## Settings
+
+- Text: line numbers and line count, rainbow indent, rainbow brackets, syntax colors, wrap long lines.
+- Colors: three pastel palettes made from [Color Hunt](https://colorhunt.co/palettes/pastel)
+  palettes (Pastel rainbow, Sea and sand, Berry). Each links back to its Color Hunt sources.
+- Viewers: open PDF files here (on by default; off gives PDFs back to Obsidian), open audio files
+  here (off by default; on adds the waveform player for mp3, wav, flac, ogg, m4a and opus).
 
 ## Adding a format
 
@@ -68,4 +97,11 @@ version and opens the `dev` → `main` pull request, and merging that PR publish
 
 - Embeds use Obsidian's internal `embedRegistry`, which isn't part of the public API. It is the same
   hook Obsidian's own image and PDF embeds use.
-- The 3D viewer uses three.js, and that makes most of the 800 KB in `main.js`.
+- `main.js` is about 12.5 MB. The Word editor is 5 MB of it and SheetJS 1.3 MB. Obsidian loads a
+  plugin from one file, so the editors are in it, but each only runs the first time it is used.
+- The Word editor is [docx-editor](https://github.com/eigenpal/docx-editor) (Apache-2.0). It uses
+  the fonts installed on the computer and fetches none.
+- Spreadsheets use [node-xlsx](https://github.com/mgcrea/node-xlsx), PDFs
+  [pdf-lib](https://pdf-lib.js.org), images [Uppy's image editor](https://uppy.io/docs/image-editor/),
+  audio [audiojs](https://github.com/audiojs/audio)'s decoder and syntax colors
+  [rainbow-code](https://www.npmjs.com/package/rainbow-code).

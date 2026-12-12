@@ -1,26 +1,26 @@
-import { type App, Component, MarkdownRenderer, type TFile, loadPdfJs } from "obsidian";
+import { type App, Component, type TFile, setIcon } from "obsidian";
 import { gunzip, listTar, listZip, previewEntry, readEntry, type Entry } from "./containers.ts";
 import { aiffToWav, officeContent, parseCsv, parseGeo, type Table } from "./extract.ts";
 import { type Kind, kindOf, langOf, sectionsOf } from "./formats.ts";
 import { type Detected, decodeText, hexDump, looksText, sniff, strings } from "./sniff.ts";
-import { canParseModel, decodeRaster, showModel } from "./three.ts";
+import { type Ctx, stamp } from "./ctx.ts";
+import { applyPalette, settings } from "./prefs.ts";
+import { textEditor } from "./text.ts";
+
+const MODEL_EXTS = new Set(["obj", "stl", "ply", "fbx", "dae", "3ds"]);
+const WRITABLE_SHEETS = new Set(["xlsx", "xlsm", "xls", "ods"]);
+const canParseModel = (ext: string) => MODEL_EXTS.has(ext);
 
 const MAX_READ = 64 * 1024 * 1024;
 const MAX_TEXT = 200_000;
 const MAX_ROWS = 1000;
 const ISSUES = "https://github.com/th3r-dev/bucket-sort/issues/new";
-const AUDIO = new Set(["aif", "aiff", "wma", "mp3", "wav", "flac", "ogg", "m4a", "mid"]);
+const AUDIO = new Set(["aif", "aiff", "wma", "mp3", "wav", "flac", "ogg", "m4a", "opus", "mid"]);
 const STREAMED: Kind[] = ["media", "image"];
 
-interface Ctx {
-	app: App;
-	file: TFile;
-	ext: string;
-	bytes: Uint8Array;
-	body: HTMLElement;
-	owner: Component;
-	detected?: Detected;
-}
+export type Mode = "preview" | "edit";
+const modes = new Map<string, Mode>();
+const SAVE_DELAY = 600;
 
 export function formatSize(n: number): string {
 	const units = ["B", "KB", "MB", "GB", "TB"];
@@ -49,12 +49,26 @@ function note(el: HTMLElement, text: string, warn = false): void {
 	el.createDiv({ cls: `bucket-sort-note${warn ? " is-warning" : ""}`, text });
 }
 
-async function showText(c: Ctx, text: string, lang: string): Promise<void> {
-	const shown = text.length > MAX_TEXT ? text.slice(0, MAX_TEXT) : text;
-	if (shown !== text) note(c.body, `Showing the first ${MAX_TEXT.toLocaleString()} of ${text.length.toLocaleString()} characters.`);
-	const ticks = "`".repeat(Math.max(3, ...[...shown.matchAll(/`+/g)].map((m) => m[0].length + 1)));
+function showText(c: Ctx, text: string, lang: string): void {
+	const truncated = text.length > MAX_TEXT;
+	const shown = truncated ? text.slice(0, MAX_TEXT) : text;
+	if (truncated) note(c.body, `Showing the first ${MAX_TEXT.toLocaleString()} of ${text.length.toLocaleString()} characters, so this file can't be edited here.`, c.edit);
 	const el = c.body.createDiv({ cls: "bucket-sort-code" });
-	await MarkdownRenderer.render(c.app, `${ticks}${lang}\n${shown}\n${ticks}`, el, c.file.path, c.owner);
+	const counts = settings.lineNumbers ? c.body.createDiv({ cls: "bucket-sort-textbar" }) : undefined;
+	let timer = 0;
+	const editable = c.edit && !truncated;
+	const describe = () => counts?.setText(`${editor.view.state.doc.lines.toLocaleString()} lines · ${editor.view.state.doc.length.toLocaleString()} characters${truncated ? " shown" : ""}`);
+	const editor = textEditor(el, shown, lang, editable, editable ? (t) => {
+		describe();
+		c.status("Unsaved changes");
+		window.clearTimeout(timer);
+		timer = window.setTimeout(() => { timer = 0; void c.save(t).then(() => c.status(`Saved ${stamp()}`)); }, SAVE_DELAY);
+	} : undefined);
+	describe();
+	c.owner.register(() => {
+		if (timer) { window.clearTimeout(timer); void c.save(editor.text()); }
+		editor.view.destroy();
+	});
 }
 
 function showBinary(c: Ctx, bytes = c.bytes): void {
@@ -107,22 +121,17 @@ function fallbackOnError(c: Ctx, el: HTMLElement, what: string): void {
 	}, { once: true });
 }
 
-interface PdfPage { getViewport(o: { scale: number }): { width: number; height: number }; render(o: object): { promise: Promise<void> } }
-interface PdfJs { getDocument(o: { data: Uint8Array }): { promise: Promise<{ numPages: number; getPage(n: number): Promise<PdfPage> }> } }
-
 const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
-	auto: async (c) => (looksText(c.bytes) ? showText(c, decodeText(c.bytes), langOf(c.ext)) : showBinary(c)),
+	auto: (c) => (looksText(c.bytes) ? showText(c, decodeText(c.bytes), langOf(c.ext)) : showBinary(c)),
 
-	csv: (c) => showTable(c.body, parseCsv(decodeText(c.bytes))),
+	csv: (c) => (c.edit ? showText(c, decodeText(c.bytes), "generic") : showTable(c.body, parseCsv(decodeText(c.bytes)))),
 
-	html: async (c) => {
+	html: (c) => {
+		if (c.edit) return showText(c, decodeText(c.bytes), "html");
 		const frame = c.body.createEl("iframe", { cls: "bucket-sort-frame" });
 		frame.setAttribute("sandbox", "");
 		const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:">`;
 		frame.srcdoc = csp + decodeText(c.bytes);
-		const src = c.body.createEl("details", { cls: "bucket-sort-details" });
-		src.createEl("summary", { text: "Source" });
-		await showText({ ...c, body: src }, decodeText(c.bytes), "html");
 	},
 
 	image: (c) => {
@@ -131,8 +140,8 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 		img.src = c.app.vault.getResourcePath(c.file);
 	},
 
-	raster: (c) => {
-		const image = decodeRaster(c.bytes, c.ext);
+	raster: async (c) => {
+		const image = (await import("./three.ts")).decodeRaster(c.bytes, c.ext);
 		const canvas = c.body.createEl("canvas", { cls: "bucket-sort-image" });
 		canvas.width = image.width;
 		canvas.height = image.height;
@@ -140,9 +149,13 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 		note(c.body, `${image.width} × ${image.height} px`);
 	},
 
-	media: (c) => {
+	media: async (c) => {
 		if (!c.detected && c.bytes.length && looksText(c.bytes)) return RENDERERS.auto(c);
 		const audio = AUDIO.has(c.ext) || /audio/i.test(c.detected?.label ?? "");
+		if (audio && c.bytes.length) {
+			const wave = c.body.createDiv();
+			try { await (await import("./wave.ts")).showWave({ ...c, body: wave }, c.bytes); return; } catch { wave.remove(); }
+		}
 		const el = c.body.createEl(audio ? "audio" : "video", { cls: "bucket-sort-media" });
 		el.controls = true;
 		el.preload = "metadata";
@@ -166,10 +179,10 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 		}
 	},
 
-	model: (c) => {
+	model: async (c) => {
 		if (looksText(c.bytes) && !canParseModel(c.ext)) return RENDERERS.auto(c);
 		const stage = c.body.createDiv({ cls: "bucket-sort-stage" });
-		const stats = showModel(stage, c.bytes, canParseModel(c.ext) ? c.ext : "fbx", c.owner);
+		const stats = (await import("./three.ts")).showModel(stage, c.bytes, canParseModel(c.ext) ? c.ext : "fbx", c.owner);
 		note(c.body, `${stats} · drag to turn, scroll to zoom`);
 	},
 
@@ -193,7 +206,7 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 		} else note(c.body, "No coordinates found.");
 		const src = c.body.createEl("details", { cls: "bucket-sort-details" });
 		src.createEl("summary", { text: "Source" });
-		await showText({ ...c, body: src }, text, "xml");
+		showText({ ...c, body: src }, text, "xml");
 	},
 
 	zip: async (c) => {
@@ -215,25 +228,41 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 		const tar = listTar(data);
 		if (tar.length) return showEntries(c.body, tar, true);
 		const inner = c.file.name.replace(/\.gz$/i, "").split(".").pop() ?? "";
-		return looksText(data) ? showText(c, decodeText(data), langOf(inner)) : showBinary(c, data);
+		return looksText(data) ? showText({ ...c, edit: false }, decodeText(data), langOf(inner)) : showBinary(c, data);
 	},
 
 	pdf: async (c) => {
-		const pdfjs = (await loadPdfJs()) as PdfJs;
-		const doc = await pdfjs.getDocument({ data: c.bytes.slice() }).promise;
-		const page = await doc.getPage(1);
-		const viewport = page.getViewport({ scale: 1.5 });
-		const canvas = c.body.createEl("canvas", { cls: "bucket-sort-image" });
-		canvas.width = viewport.width;
-		canvas.height = viewport.height;
-		await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
-		note(c.body, `Page 1 of ${doc.numPages}`);
+		const pdf = await import("./pdfview.ts");
+		return c.ext === "pdf" && !c.embed ? pdf.showPdfEditor(c) : pdf.showFirstPage(c);
 	},
+
+	sheet: async (c) => (await import("./sheet.ts")).showSheet(c),
+
+	word: async (c) => (c.embed ? RENDERERS.zip(c) : (await import("./docx.ts")).showDocx(c)),
 };
 
-export async function render(app: App, file: TFile, el: HTMLElement, owner: Component, embed: boolean): Promise<void> {
+function editable(kind: Kind, ext: string, bytes: Uint8Array): boolean {
+	if (kind === "sheet") return WRITABLE_SHEETS.has(ext);
+	if (kind === "pdf") return ext === "pdf";
+	if (kind === "word" || kind === "csv" || kind === "html") return true;
+	if (kind === "auto") return looksText(bytes) && !(bytes[0] === 0xff && bytes[1] === 0xfe) && !(bytes[0] === 0xfe && bytes[1] === 0xff);
+	return false;
+}
+
+function modeSwitch(el: HTMLElement, mode: Mode, pick: (m: Mode) => void): void {
+	const group = el.createDiv({ cls: "bucket-sort-modes", attr: { role: "group", "aria-label": "Mode" } });
+	for (const [m, icon, label] of [["preview", "eye", "Preview"], ["edit", "pencil", "Edit"]] as const) {
+		const b = group.createEl("button", { cls: `bucket-sort-mode${m === mode ? " is-active" : ""}`, attr: { type: "button", "aria-pressed": String(m === mode) } });
+		setIcon(b.createSpan(), icon);
+		b.createSpan({ text: label });
+		b.addEventListener("click", () => { if (m !== mode) pick(m); });
+	}
+}
+
+export async function render(app: App, file: TFile, el: HTMLElement, owner: Component, embed: boolean, redraw?: () => void): Promise<void> {
 	el.empty();
 	el.addClass("bucket-sort", embed ? "is-embed" : "is-view");
+	applyPalette(el);
 	const head = el.createDiv({ cls: "bucket-sort-head" });
 	const body = el.createDiv({ cls: "bucket-sort-body" });
 	const ext = file.extension.toLowerCase();
@@ -243,12 +272,24 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 	header(head, file, detected);
 	const own = kindOf(ext);
 	let kind: Kind = detected?.kind ?? own;
-	if (own === "model" && canParseModel(ext)) kind = "model";
+	if ((own === "model" && canParseModel(ext)) || own === "sheet" || own === "word") kind = own;
 	if (big && !STREAMED.includes(kind)) {
 		note(body, `The file is ${formatSize(file.stat.size)}. Files over ${formatSize(MAX_READ)} are not read, so only the format details are shown.`);
 		return;
 	}
-	const c: Ctx = { app, file, ext, bytes, body, owner, detected };
+	const canEdit = !embed && editable(kind, ext, bytes);
+	const mode: Mode = canEdit ? (modes.get(file.path) ?? (kind === "pdf" ? "edit" : "preview")) : "preview";
+	const status = head.createSpan({ cls: "bucket-sort-status", attr: { "aria-live": "polite" } });
+	if (canEdit && redraw) modeSwitch(head, mode, (m) => { modes.set(file.path, m); redraw(); });
+	const c: Ctx = {
+		app, file, ext, bytes, body, owner, detected, embed,
+		edit: mode === "edit",
+		save: async (data) => {
+			if (typeof data === "string") await app.vault.modify(file, data);
+			else await app.vault.modifyBinary(file, data.slice().buffer);
+		},
+		status: (text) => status.setText(text),
+	};
 	try {
 		await RENDERERS[kind](c);
 	} catch (e) {
@@ -259,6 +300,13 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 }
 
 export class Preview extends Component {
+	private current?: Component;
 	constructor(private app: App, private file: TFile, private el: HTMLElement, private embed: boolean) { super(); }
-	onload(): void { void render(this.app, this.file, this.el, this, this.embed); }
+	onload(): void { void this.draw(); }
+	async draw(): Promise<void> {
+		if (this.current) this.removeChild(this.current);
+		const inner = this.addChild(new Component());
+		this.current = inner;
+		await render(this.app, this.file, this.el, inner, this.embed, () => void this.draw());
+	}
 }
