@@ -1,0 +1,75 @@
+import { type App, type Plugin, PluginSettingTab, type SettingDefinition, type SettingDefinitionItem } from "obsidian";
+import { DEFAULTS, PALETTES, type Settings, applyPalette, settings } from "./prefs.ts";
+
+export interface SettingsHost extends Plugin {
+	saveSettings(): Promise<void>;
+	settingsChanged(viewersChanged: boolean): void;
+}
+
+const VIEWER_KEYS = new Set<string>(["openPdf", "openAudio"]);
+
+export class BucketSettingTab extends PluginSettingTab {
+	constructor(app: App, private host: SettingsHost) { super(app, host); }
+
+	getControlValue(key: string): unknown {
+		return settings[key as keyof Settings];
+	}
+
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		Object.assign(settings, { [key]: value });
+		await this.host.saveSettings();
+		this.host.settingsChanged(VIEWER_KEYS.has(key));
+		if (key === "palette") this.update();
+	}
+
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		const toggle = (key: keyof Settings, name: string, desc: string): SettingDefinition => ({ name, desc, control: { type: "toggle", key, defaultValue: DEFAULTS[key] as boolean } });
+		return [
+			{
+				type: "group",
+				heading: "Text",
+				items: [
+					toggle("lineNumbers", "Line numbers", "Number every line of text, code and settings files, and show the line count."),
+					toggle("rainbowIndent", "Rainbow indent", "Color each indent level, so nesting is easy to follow."),
+					toggle("rainbowBrackets", "Rainbow brackets", "Color matching brackets by how deep they are."),
+					toggle("syntaxColors", "Syntax colors", "Color keywords, strings and comments with rainbow-code."),
+					toggle("wrap", "Wrap long lines", "Wrap lines that are wider than the view instead of scrolling sideways."),
+				],
+			},
+			{
+				type: "group",
+				heading: "Colors",
+				items: [
+					{
+						name: "Palette",
+						desc: "Pastel palettes from Color Hunt, used for indents, brackets, syntax and the format tags.",
+						control: { type: "dropdown", key: "palette", defaultValue: DEFAULTS.palette, options: Object.fromEntries(PALETTES.map((p) => [p.name, p.name])) },
+					},
+					{
+						name: "Colors in this palette",
+						searchable: false,
+						render: (setting) => {
+							const current = PALETTES.find((p) => p.name === settings.palette) ?? PALETTES[0];
+							const swatches = setting.controlEl.createDiv({ cls: "bucket-sort-swatches" });
+							current.colors.forEach((c, i) => swatches.createSpan({ cls: `bucket-sort-swatch bs-c-${i}`, attr: { title: c } }));
+							applyPalette(swatches);
+							setting.descEl.appendText("From ");
+							current.sources.forEach((code, i) => {
+								if (i) setting.descEl.appendText(", ");
+								setting.descEl.createEl("a", { text: `#${code.slice(0, 6)}…`, href: `https://colorhunt.co/palette/${code}` });
+							});
+						},
+					},
+				],
+			},
+			{
+				type: "group",
+				heading: "Viewers",
+				items: [
+					toggle("openPdf", "Open PDF files here", "Use the bucket-sort PDF editor (add, move, rotate and delete pages, add text) instead of Obsidian's PDF viewer."),
+					toggle("openAudio", "Open audio files here", "Use the waveform player for MP3, WAV, FLAC, OGG and M4A too, not only for the formats Obsidian can't play."),
+				],
+			},
+		];
+	}
+}

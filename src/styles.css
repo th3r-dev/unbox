@@ -1,0 +1,620 @@
+.bucket-sort.is-view {
+	padding: var(--size-4-4);
+}
+
+.bucket-sort-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-2-2) var(--size-4-2);
+	padding-bottom: var(--size-4-2);
+	margin-bottom: var(--size-4-3);
+	border-bottom: 1px solid var(--background-modifier-border);
+	font-size: var(--font-ui-small);
+}
+
+.bucket-sort-name {
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+	overflow-wrap: anywhere;
+}
+
+.bucket-sort-tag {
+	padding: 0 var(--size-4-2);
+	border-radius: var(--radius-s);
+	background: color-mix(in oklab, var(--bs-c3, var(--background-modifier-hover)) 28%, transparent);
+	color: var(--text-normal);
+}
+
+.bucket-sort-tag:nth-of-type(3n + 2) {
+	background: color-mix(in oklab, var(--bs-c2, var(--background-modifier-hover)) 32%, transparent);
+}
+
+.bucket-sort-tag:nth-of-type(3n) {
+	background: color-mix(in oklab, var(--bs-c0, var(--background-modifier-hover)) 30%, transparent);
+}
+
+.bucket-sort-links {
+	display: inline-flex;
+	gap: var(--size-4-3);
+	margin-inline-start: auto;
+}
+
+.bucket-sort-note {
+	margin: var(--size-4-2) 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.bucket-sort-note.is-warning {
+	color: var(--text-warning);
+}
+
+.bucket-sort-image {
+	display: block;
+	max-width: 100%;
+	max-height: 70vh;
+	height: auto;
+	object-fit: contain;
+	image-rendering: auto;
+}
+
+.bucket-sort-media {
+	width: 100%;
+	max-height: 70vh;
+}
+
+.bucket-sort-stage {
+	width: 100%;
+	height: min(70vh, 560px);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+}
+
+.bucket-sort-stage canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
+}
+
+.bucket-sort-frame {
+	width: 100%;
+	height: min(70vh, 560px);
+	resize: vertical;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: #fff;
+}
+
+.bucket-sort-map {
+	width: 100%;
+	height: min(60vh, 420px);
+	background: var(--background-secondary);
+	border-radius: var(--radius-m);
+}
+
+.bucket-sort-map polyline {
+	fill: none;
+	stroke: var(--interactive-accent);
+	stroke-width: 3;
+	stroke-linejoin: round;
+}
+
+.bucket-sort-map circle {
+	fill: var(--text-accent);
+}
+
+.bucket-sort-table {
+	overflow: auto;
+	max-height: 70vh;
+}
+
+.bucket-sort-table thead th {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: var(--background-primary);
+}
+
+.bucket-sort-table tbody th.bucket-sort-rownum {
+	position: sticky;
+	left: 0;
+}
+
+.bucket-sort-details {
+	margin: var(--size-4-3) 0;
+}
+
+.bucket-sort-details summary {
+	cursor: pointer;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.bucket-sort-details pre {
+	max-height: 50vh;
+	overflow: auto;
+	font-size: var(--font-smaller);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.bucket-sort-doc {
+	max-width: var(--file-line-width);
+}
+
+.bucket-sort-font {
+	font-family: var(--bucket-sort-family);
+}
+
+.bucket-sort-font > div {
+	overflow-wrap: anywhere;
+	margin-bottom: var(--size-4-2);
+}
+
+.bucket-sort-font-48 { font-size: 48px; line-height: 1.1; }
+.bucket-sort-font-28 { font-size: 28px; }
+.bucket-sort-font-18 { font-size: 18px; }
+.bucket-sort-font-14 { font-size: 14px; }
+
+.bucket-sort.is-embed {
+	padding: var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+}
+
+.bucket-sort.is-embed .bucket-sort-body {
+	max-height: 520px;
+	overflow: auto;
+}
+
+.bucket-sort.is-embed .bucket-sort-stage,
+.bucket-sort.is-embed .bucket-sort-frame {
+	height: 360px;
+}
+
+.bucket-sort {
+	--bs-mix: 58%;
+	--bs-ink: black;
+}
+
+.theme-dark .bucket-sort {
+	--bs-mix: 100%;
+	--bs-ink: white;
+}
+
+.bucket-sort-modes {
+	display: inline-flex;
+	padding: 2px;
+	border-radius: var(--radius-m);
+	background: var(--background-modifier-hover);
+}
+
+.bucket-sort-mode {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	height: auto;
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.bucket-sort-mode.is-active {
+	background: color-mix(in oklab, var(--bs-c4) 45%, var(--background-primary));
+	color: var(--text-normal);
+}
+
+.bucket-sort-mode svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+
+.bucket-sort-code {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	overflow: hidden;
+}
+
+.bucket-sort-code .cm-editor {
+	max-height: 75vh;
+	font-family: var(--font-monospace);
+	font-size: var(--code-size);
+}
+
+.bucket-sort.is-view .bucket-sort-code .cm-editor {
+	max-height: none;
+}
+
+.bucket-sort-code .cm-editor.cm-focused {
+	outline: none;
+}
+
+.bucket-sort-code .cm-gutters {
+	background: var(--background-secondary);
+	border-right: 1px solid var(--background-modifier-border);
+	color: var(--text-faint);
+}
+
+.bucket-sort-textbar {
+	display: flex;
+	gap: var(--size-4-3);
+	padding: var(--size-2-2) var(--size-2-3);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+:is(.bucket-sort, .bucket-sort-swatches) .bs-c-0 { --bs-k: var(--bs-c0); }
+:is(.bucket-sort, .bucket-sort-swatches) .bs-c-1 { --bs-k: var(--bs-c1); }
+:is(.bucket-sort, .bucket-sort-swatches) .bs-c-2 { --bs-k: var(--bs-c2); }
+:is(.bucket-sort, .bucket-sort-swatches) .bs-c-3 { --bs-k: var(--bs-c3); }
+:is(.bucket-sort, .bucket-sort-swatches) .bs-c-4 { --bs-k: var(--bs-c4); }
+:is(.bucket-sort, .bucket-sort-swatches) .bs-c-5 { --bs-k: var(--bs-c5); }
+
+.bucket-sort .bs-ind {
+	background: color-mix(in oklab, var(--bs-k) 24%, transparent);
+}
+
+.bucket-sort .bs-br {
+	color: color-mix(in oklab, var(--bs-k) var(--bs-mix), var(--bs-ink));
+	font-weight: var(--font-bold);
+}
+
+.bucket-sort .bs-tok { color: color-mix(in oklab, var(--bs-tk, var(--bs-c3)) var(--bs-mix), var(--bs-ink)); }
+.bucket-sort .bs-tok-keyword, .bucket-sort .bs-tok-storage, .bucket-sort .bs-tok-selector { --bs-tk: var(--bs-c4); font-weight: var(--font-semibold); }
+.bucket-sort .bs-tok-string, .bucket-sort .bs-tok-char { --bs-tk: var(--bs-c2); }
+.bucket-sort .bs-tok-constant, .bucket-sort .bs-tok-integer { --bs-tk: var(--bs-c0); }
+.bucket-sort .bs-tok-support, .bucket-sort .bs-tok-function, .bucket-sort .bs-tok-entity { --bs-tk: var(--bs-c3); }
+.bucket-sort .bs-tok-variable, .bucket-sort .bs-tok-meta, .bucket-sort .bs-tok-preprocessor { --bs-tk: var(--bs-c5); }
+.bucket-sort .bs-tok-operator { --bs-tk: var(--bs-c1); }
+.bucket-sort .bs-tok-comment { color: var(--text-faint); font-style: italic; }
+
+.bucket-sort-swatches {
+	display: flex;
+	gap: var(--size-2-2);
+}
+
+.bucket-sort-swatch {
+	width: 22px;
+	height: 22px;
+	border-radius: var(--radius-s);
+	border: 1px solid var(--background-modifier-border);
+	background: var(--bs-k);
+}
+
+.bucket-sort-pages {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: var(--size-4-4);
+}
+
+.bucket-sort.is-embed .bucket-sort-pages {
+	grid-template-columns: 1fr;
+}
+
+.bucket-sort-page {
+	padding: var(--size-4-2);
+	border: 2px solid transparent;
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+	cursor: pointer;
+}
+
+.bucket-sort-page canvas {
+	display: block;
+	width: 100%;
+	min-height: 120px;
+	background: white;
+	box-shadow: var(--shadow-s);
+}
+
+.bucket-sort-page.is-selected {
+	border-color: color-mix(in oklab, var(--bs-c4) 80%, var(--bs-ink));
+	background: color-mix(in oklab, var(--bs-c4) 18%, var(--background-secondary));
+}
+
+.bucket-sort-pages.is-placing .bucket-sort-page.is-selected canvas {
+	cursor: crosshair;
+}
+
+.bucket-sort-page-label {
+	margin-top: var(--size-2-3);
+	text-align: center;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.bucket-sort-sheet-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-2-2);
+	margin-bottom: var(--size-2-3);
+}
+
+.bucket-sort-sheet-tab {
+	height: auto;
+	padding: var(--size-2-1) var(--size-4-3);
+	background: var(--background-modifier-hover);
+	box-shadow: none;
+	font-size: var(--font-ui-small);
+}
+
+.bucket-sort-sheet-tab.is-active {
+	background: color-mix(in oklab, var(--bs-c2) 50%, var(--background-primary));
+}
+
+.bucket-sort-grid td[contenteditable] {
+	min-width: 4em;
+	cursor: text;
+}
+
+.bucket-sort-grid td[contenteditable]:focus {
+	outline: 2px solid color-mix(in oklab, var(--bs-c3) 80%, var(--bs-ink));
+	outline-offset: -2px;
+	background: var(--background-primary);
+}
+
+.bucket-sort-grid td.is-number {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+
+.bucket-sort-rownum,
+.bucket-sort-grid thead th {
+	background: var(--background-secondary);
+	color: var(--text-faint);
+	font-weight: var(--font-normal);
+	text-align: center;
+}
+
+.bucket-sort-docx {
+	height: 80vh;
+	min-height: 400px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	overflow: hidden;
+}
+
+.bucket-sort-wave {
+	display: block;
+	width: 100%;
+	height: 140px;
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+	cursor: pointer;
+}
+
+.bucket-sort-wave:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+}
+
+.bucket-sort-time {
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+}
+
+.bucket-sort-image-modal {
+	width: min(960px, 92vw);
+}
+
+.bucket-sort-image-stage .uppy-ImageCropper-container {
+	height: min(60vh, 560px);
+}
+
+.bucket-sort-code .cm-activeLine {
+	background: color-mix(in oklab, var(--bs-c3) 10%, transparent);
+}
+
+.bucket-sort-code .cm-gutters .cm-activeLineGutter {
+	background: color-mix(in oklab, var(--bs-c3) 30%, transparent);
+	color: var(--text-normal);
+}
+
+.bucket-sort-image-modal .uppy-ImageCropper-controls {
+	position: static;
+	transform: none;
+	align-self: center;
+	margin-top: var(--size-4-3);
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--size-2-2);
+	padding: var(--size-2-3);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+}
+
+.bucket-sort-image-modal .uppy-ImageCropper-controls button {
+	width: auto;
+	min-width: 36px;
+	height: 36px;
+	padding: 0 var(--size-2-3);
+	background: color-mix(in oklab, var(--bs-c3, #a6c8e2) 22%, var(--interactive-normal));
+	color: var(--text-normal);
+}
+
+.bucket-sort-image-modal .uppy-ImageCropper-controls svg {
+	width: 20px;
+	height: 20px;
+	flex: none;
+	fill: currentColor;
+}
+
+.bucket-sort-toolbar {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-2-2);
+	margin-bottom: var(--size-4-3);
+	padding: var(--size-2-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-primary);
+	box-shadow: var(--shadow-s);
+}
+
+.bucket-sort-group {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding-inline-end: var(--size-2-2);
+	border-inline-end: 1px solid var(--background-modifier-border);
+}
+
+.bucket-sort-spacer {
+	flex: 1 1 auto;
+}
+
+.bucket-sort-action.clickable-icon {
+	width: var(--size-4-8);
+	height: var(--size-4-8);
+	padding: 0;
+	justify-content: center;
+}
+
+.bucket-sort-action.has-text {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	height: var(--size-4-8);
+	padding: 0 var(--size-4-3);
+}
+
+.bucket-sort-action-icon {
+	display: inline-flex;
+}
+
+.bucket-sort-action-icon svg {
+	width: var(--icon-s);
+	height: var(--icon-s);
+}
+
+.bucket-sort-toolbar .bucket-sort-action[aria-pressed="true"],
+.bucket-sort-toolbar .bucket-sort-action.is-active {
+	background: color-mix(in oklab, var(--bs-c4) 35%, transparent);
+	color: var(--text-normal);
+	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--bs-c4) 80%, var(--bs-ink));
+}
+
+.bucket-sort-action.clickable-icon.mod-warning {
+	background: transparent;
+	color: var(--text-error);
+}
+
+.bucket-sort-action.clickable-icon.mod-warning:hover:not(:disabled) {
+	background: color-mix(in oklab, var(--color-red) 18%, transparent);
+}
+
+.bucket-sort-action:disabled {
+	opacity: 0.35;
+	cursor: default;
+	pointer-events: none;
+}
+
+.bucket-sort-action:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+
+.bucket-sort-status {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	padding: 2px var(--size-2-3);
+	border-radius: var(--radius-l);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+.bucket-sort-status:empty {
+	display: none;
+}
+
+.bucket-sort-status-icon svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+
+.bucket-sort-status.is-saved {
+	background: color-mix(in oklab, var(--bs-c2) 22%, transparent);
+}
+
+.bucket-sort-status.is-dirty {
+	background: color-mix(in oklab, var(--color-orange) 22%, transparent);
+	color: var(--color-orange);
+	font-weight: var(--font-semibold);
+}
+
+.bucket-sort-status.is-error {
+	background: color-mix(in oklab, var(--color-red) 20%, transparent);
+	color: var(--text-error);
+}
+
+.bucket-sort-info {
+	cursor: help;
+	font-size: var(--font-ui-smaller);
+}
+
+.bucket-sort-page {
+	position: relative;
+}
+
+.bucket-sort-page:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+}
+
+.bucket-sort-page-hint {
+	display: none;
+	position: absolute;
+	top: var(--size-4-3);
+	left: 50%;
+	transform: translateX(-50%);
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	background: var(--background-primary);
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller);
+	box-shadow: var(--shadow-s);
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.bucket-sort-pages.is-placing .bucket-sort-page.is-selected .bucket-sort-page-hint {
+	display: block;
+}
+
+.bucket-sort-image-modal .modal-button-container {
+	margin-top: var(--size-4-4);
+}
+
+.bucket-sort-group:has(+ .bucket-sort-spacer),
+.bucket-sort-group:last-child {
+	padding-inline-end: 0;
+	border-inline-end: none;
+}
+
+.bucket-sort-toolbar .bucket-sort-action.has-text:not(.mod-cta) {
+	background: transparent;
+	box-shadow: none;
+	color: var(--icon-color);
+}
+
+.bucket-sort-toolbar .bucket-sort-action.has-text:not(.mod-cta):hover {
+	background: var(--background-modifier-hover);
+	color: var(--icon-color-hover);
+}
+
+.bucket-sort-toolbar .bucket-sort-action.has-text:not(.mod-cta)[aria-pressed="true"],
+.bucket-sort-toolbar .bucket-sort-action.clickable-icon[aria-pressed="true"] {
+	background: color-mix(in oklab, var(--bs-c4) 35%, transparent);
+	color: var(--text-normal);
+	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--bs-c4) 80%, var(--bs-ink));
+}
