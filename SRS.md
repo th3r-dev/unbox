@@ -1,8 +1,8 @@
-# SRS: bucket-sort
+# SRS: unbox
 
 ## 1. Purpose
 Obsidian opens Markdown, PDF and the usual image, audio and video types. Every other file in a vault
-shows nothing, or isn't listed at all. bucket-sort answers one question: can one plugin give every
+shows nothing, or isn't listed at all. unbox answers one question: can one plugin give every
 format on [fileinfo.com's common list](https://fileinfo.com/filetypes/common) a useful preview, in
 its own tab and as a `![[file.ext]]` embed, and say what the file is when it can't show it?
 
@@ -49,7 +49,7 @@ its own tab and as a `![[file.ext]]` embed, and say what the file is when it can
 - NFR-3: Lint clean under `eslint-plugin-obsidianmd`, `npm audit` clean.
 
 ## 6. Assumptions (made without asking)
-- Name `bucket-sort`: each fileinfo section is a bucket, and the name follows cap-sort and heap-sort.
+- Name `unbox`: it opens any file and shows what is inside. Renamed from bucket-sort in 0.4.0.
 - "Dynamic" means one table drives registration and viewer choice, and content sniffing picks the
   viewer. Adding a format is a table entry.
 - "Feedback for file format" means the header (what it is, what it looks like) plus the

@@ -35,9 +35,9 @@ export async function showWave(c: Ctx, bytes: Uint8Array): Promise<void> {
 
 	const bar = toolbar(c.body, "Player");
 	const play = button(bar, "play", "Play", () => toggle());
-	const time = bar.createSpan({ cls: "bucket-sort-time", text: `0:00 / ${clock(duration)}` });
-	bar.createSpan({ cls: "bucket-sort-note", text: `${channelData.length === 1 ? "Mono" : `${channelData.length} channels`} · ${(sampleRate / 1000).toFixed(1)} kHz · decoded with audiojs` });
-	const canvas = c.body.createEl("canvas", { cls: "bucket-sort-wave", attr: { role: "slider", "aria-label": "Position", tabindex: "0" } });
+	const time = bar.createSpan({ cls: "unbox-time", text: `0:00 / ${clock(duration)}` });
+	bar.createSpan({ cls: "unbox-note", text: `${channelData.length === 1 ? "Mono" : `${channelData.length} channels`} · ${(sampleRate / 1000).toFixed(1)} kHz · decoded with audiojs` });
+	const canvas = c.body.createEl("canvas", { cls: "unbox-wave", attr: { role: "slider", "aria-label": "Position", tabindex: "0" } });
 
 	let source: AudioBufferSourceNode | undefined;
 	let startedAt = 0;

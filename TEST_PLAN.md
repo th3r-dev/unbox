@@ -1,4 +1,4 @@
-# Test plan: bucket-sort
+# Test plan: unbox
 
 Unit tests: `npm test` (node --test, `src/*.test.ts`). End to end: a second Obsidian (1.13.7 for 0.1.0, 1.15.1 for 0.3.0)
 (`--user-data-dir=<scratch> --remote-debugging-port=9333`) on a scratch vault holding `samples/`,

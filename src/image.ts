@@ -21,12 +21,12 @@ export class ImageEditModal extends Modal {
 	constructor(app: App, private file: TFile) { super(app); }
 
 	async onOpen(): Promise<void> {
-		this.modalEl.addClass("bucket-sort-image-modal");
+		this.modalEl.addClass("unbox-image-modal");
 		applyPalette(this.modalEl);
 		this.setTitle(`Edit ${this.file.name}`);
 		const type = MIME[this.file.extension.toLowerCase()] ?? "image/png";
 		const bytes = await this.app.vault.readBinary(this.file);
-		const stage = this.contentEl.createDiv({ cls: "bucket-sort-image-stage" });
+		const stage = this.contentEl.createDiv({ cls: "unbox-image-stage" });
 		const uppy = new Uppy({ autoProceed: false });
 		this.uppy = uppy;
 		uppy.use(ImageEditor, { target: stage, quality: 0.92 });

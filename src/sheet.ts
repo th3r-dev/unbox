@@ -13,9 +13,9 @@ export function showSheet(c: Ctx): void {
 	const editable = c.edit && canWrite(c.ext);
 	const bar = editable ? toolbar(c.body, "Spreadsheet actions") : undefined;
 	let saveButton: HTMLButtonElement | undefined;
-	const tabs = c.body.createDiv({ cls: "bucket-sort-sheet-tabs" });
-	const wrap = c.body.createDiv({ cls: "bucket-sort-table bucket-sort-grid" });
-	if (c.edit && !editable) c.body.createDiv({ cls: "bucket-sort-note is-warning", text: `.${c.ext} can be viewed here but not saved. Save as .xlsx in a spreadsheet app to edit it.` });
+	const tabs = c.body.createDiv({ cls: "unbox-sheet-tabs" });
+	const wrap = c.body.createDiv({ cls: "unbox-table unbox-grid" });
+	if (c.edit && !editable) c.body.createDiv({ cls: "unbox-note is-warning", text: `.${c.ext} can be viewed here but not saved. Save as .xlsx in a spreadsheet app to edit it.` });
 
 	const save = async () => {
 		try {
@@ -38,22 +38,22 @@ export function showSheet(c: Ctx): void {
 	const draw = () => {
 		tabs.empty();
 		sheets.forEach((s, i) => {
-			const t = tabs.createEl("button", { cls: `bucket-sort-sheet-tab${i === current ? " is-active" : ""}`, text: s.name, attr: { type: "button" } });
+			const t = tabs.createEl("button", { cls: `unbox-sheet-tab${i === current ? " is-active" : ""}`, text: s.name, attr: { type: "button" } });
 			t.addEventListener("click", () => { current = i; at = [0, 0]; draw(); });
 		});
 		wrap.empty();
 		const data = sheets[current].data;
 		const cols = Math.max(width(data), 1);
 		const rows = Math.max(data.length, 1);
-		if (rows > MAX_ROWS) wrap.createDiv({ cls: "bucket-sort-note", text: `Showing ${MAX_ROWS.toLocaleString()} of ${rows.toLocaleString()} rows.` });
+		if (rows > MAX_ROWS) wrap.createDiv({ cls: "unbox-note", text: `Showing ${MAX_ROWS.toLocaleString()} of ${rows.toLocaleString()} rows.` });
 		const table = wrap.createEl("table");
 		const head = table.createEl("thead").createEl("tr");
-		head.createEl("th", { cls: "bucket-sort-rownum" });
+		head.createEl("th", { cls: "unbox-rownum" });
 		for (let x = 0; x < cols; x++) head.createEl("th", { text: columnName(x) });
 		const body = table.createEl("tbody");
 		for (let y = 0; y < Math.min(rows, MAX_ROWS); y++) {
 			const tr = body.createEl("tr");
-			tr.createEl("th", { cls: "bucket-sort-rownum", text: String(y + 1) });
+			tr.createEl("th", { cls: "unbox-rownum", text: String(y + 1) });
 			for (let x = 0; x < cols; x++) {
 				const v = data[y]?.[x];
 				const td = tr.createEl("td", { text: v === null || v === undefined ? "" : String(v) });
@@ -87,7 +87,7 @@ export function showSheet(c: Ctx): void {
 		const remove = group(bar);
 		button(remove, "rows-3", "Delete row", () => edit((d) => d.splice(at[0], 1)), { warning: true });
 		button(remove, "columns-3", "Delete column", () => edit((d) => d.forEach((r) => r.splice(at[1], 1))), { warning: true });
-		bar.createSpan({ cls: "bucket-sort-tag bucket-sort-info", text: "Values only", attr: { "aria-label": "Saving keeps cell values. Formatting, formulas and charts are not kept.", tabindex: "0" } });
+		bar.createSpan({ cls: "unbox-tag unbox-info", text: "Values only", attr: { "aria-label": "Saving keeps cell values. Formatting, formulas and charts are not kept.", tabindex: "0" } });
 		dockStatus(c, bar);
 		c.owner.register(() => { if (dirty) new Notice(`${c.file.name}: unsaved spreadsheet changes were dropped.`); });
 	}

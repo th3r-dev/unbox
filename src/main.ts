@@ -2,9 +2,9 @@ import { type App, Component, FileView, Notice, Plugin, TFile, type WorkspaceLea
 import { allExtensions } from "./formats.ts";
 import { Preview } from "./render.ts";
 import { DEFAULTS, type Settings, settings } from "./prefs.ts";
-import { BucketSettingTab } from "./settings.ts";
+import { UnboxSettingTab } from "./settings.ts";
 
-const VIEW = "bucket-sort";
+const VIEW = "unbox";
 const EDITABLE_IMAGES = new Set(["png", "jpg", "jpeg", "webp"]);
 const NATIVE_AUDIO = ["mp3", "wav", "flac", "ogg", "m4a", "opus"];
 
@@ -49,7 +49,7 @@ class PreviewEmbed extends Component {
 	}
 }
 
-export default class BucketSort extends Plugin {
+export default class Unbox extends Plugin {
 	private taken = new Map<string, string>();
 
 	async onload(): Promise<void> {
@@ -66,7 +66,7 @@ export default class BucketSort extends Plugin {
 		this.applyTakeOver();
 		this.register(() => this.giveBack([...this.taken.keys()]));
 
-		this.addSettingTab(new BucketSettingTab(this.app, this));
+		this.addSettingTab(new UnboxSettingTab(this.app, this));
 		this.addCommand({
 			id: "edit-image",
 			name: "Edit image",
