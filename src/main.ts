@@ -1,4 +1,5 @@
-import { type App, Component, FileView, Notice, Plugin, TFile, type WorkspaceLeaf, normalizePath } from "obsidian";
+import { type App, Component, FileView, Notice, Plugin, TFile, type WorkspaceLeaf, addIcon, normalizePath } from "obsidian";
+import { MARK_ICON, MARK_SVG } from "./mark.ts";
 import { allExtensions } from "./formats.ts";
 import { Preview } from "./render.ts";
 import { DEFAULTS, type Settings, settings } from "./prefs.ts";
@@ -22,7 +23,7 @@ class PreviewView extends FileView {
 
 	getViewType(): string { return VIEW; }
 	getDisplayText(): string { return this.file?.name ?? "Preview"; }
-	getIcon(): string { return "package-open"; }
+	getIcon(): string { return MARK_ICON; }
 
 	async onLoadFile(file: TFile): Promise<void> {
 		this.preview = this.addChild(new Preview(this.app, file, this.contentEl, false));
@@ -54,6 +55,7 @@ export default class Unbox extends Plugin {
 
 	async onload(): Promise<void> {
 		Object.assign(settings, DEFAULTS, (await this.loadData()) as Partial<Settings> | null);
+		addIcon(MARK_ICON, MARK_SVG);
 		const app = this.app as Internal;
 		const exts = allExtensions().filter((e) => !app.viewRegistry.isExtensionRegistered(e));
 		this.registerView(VIEW, (leaf: WorkspaceLeaf) => new PreviewView(leaf));
