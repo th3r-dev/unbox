@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>unbox for Obsidian</title>
+<meta name="claude:search" content="Landing page for unbox, an Obsidian plugin that previews 210 file types inside a vault and edits text, PDF, spreadsheets, Word documents and images. A working replica of Obsidian lets you click a file type and see its real preview. Lists every supported format by section, the editors, and how to install it.">
+<meta name="description" content="Preview 210 file types in Obsidian, in a tab or as an embed, and edit text, PDF, spreadsheets, Word documents and images.">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="artifact-thumbnail" href="assets/social-preview.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--ink:light-dark(#17151f,#ededf0);--ink2:light-dark(#4a4757,#c3c1cc);--ink3:light-dark(#6b6879,#9a97a8);
+--paper:light-dark(#fafaf9,#121117);--paper2:light-dark(#f1f0ee,#1b1a22);--line:light-dark(#e3e1dd,#2c2a35);
+--teal:#6ab0af;--teal-ink:light-dark(#2c6f6d,#8fd0cb);--teal-soft:light-dark(#e2f1ef,#16302f);
+--o-bg:light-dark(#ffffff,#1e1e1e);--o-bg2:light-dark(#f6f6f6,#262626);--o-bg3:light-dark(#ececec,#303030);--o-line:light-dark(#e0e0e0,#3a3a3a);--o-text:light-dark(#222,#dcddde);--o-muted:light-dark(#6b6b6b,#999);
+--c0:#f5a89a;--c1:#ffeeb3;--c2:#b4d7cd;--c3:#a6c8e2;--c4:#9fa0ff;--c5:#f8bed7;
+--sans:"Geist",Inter,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip}
+cav-img{display:block;max-width:100%;overflow:hidden}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--teal-ink);outline-offset:2px}
+code{font-family:var(--mono);font-size:.9em;overflow-wrap:anywhere}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em;line-height:1.08}
+h1{font-size:clamp(38px,5.4vw,58px)}
+h2{font-size:clamp(28px,3.4vw,40px)}
+h3{font-size:18px;letter-spacing:-.01em}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding-block:clamp(48px,7vw,96px);border-top:1px solid var(--line)}
+.lede{font-size:clamp(17px,1.6vw,19px);color:var(--ink2);max-width:58ch}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font:500 15px var(--sans);text-decoration:none}
+.btn:hover{background:var(--paper2)}
+.btn.main{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.main:hover{opacity:.9}
+.btn svg{width:18px;height:18px}
+
+header{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px}
+.brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:600;font-size:20px;letter-spacing:-.02em;text-decoration:none;color:var(--ink)}
+.brand svg{width:32px;height:32px}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav a{padding:10px 12px;border-radius:8px;color:var(--ink2);text-decoration:none;font-size:15px;white-space:nowrap}
+nav a:hover{color:var(--ink);background:var(--paper2)}
+
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"text app";gap:24px clamp(40px,5vw,72px);align-items:start;padding-block:clamp(36px,5vw,64px)}
+.stage{display:flex;flex-direction:column;height:calc(100vh + 12 * 32vh)}
+.stage .hero{flex:1;width:100%}
+.hero>div:first-child{grid-area:text;padding-top:clamp(8px,2vw,32px);position:sticky;top:max(110px,calc(50vh - 170px));will-change:transform}
+.hero .app{grid-area:app;position:sticky;top:max(88px,calc(50vh - 210px))}
+.meter-line{height:3px;background:var(--o-bg3)}
+.meter-line i{display:block;height:100%;width:0;background:var(--teal)}
+.hero h1{max-width:12ch;text-wrap:balance;font-size:clamp(36px,4.4vw,54px)}
+.hero .lede{margin-top:20px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+
+.app{border:1px solid var(--o-line);border-radius:12px;overflow:hidden;background:var(--o-bg);box-shadow:0 24px 60px -28px rgb(0 0 0/.45)}
+.chrome{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;background:var(--o-bg2);border-bottom:1px solid var(--o-line);font-size:13px;color:var(--o-muted)}
+.chrome i{width:11px;height:11px;border-radius:50%;background:var(--o-bg3)}
+.tab{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:4px 12px;border-radius:8px 8px 0 0;background:var(--o-bg);color:var(--o-text)}
+.tab svg{width:15px;height:15px;color:var(--o-text)}
+.body{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,4fr)}
+.files{position:relative;height:0;min-height:100%;overflow-y:auto;margin:0;padding:10px 8px;list-style:none;background:var(--o-bg2);border-right:1px solid var(--o-line);display:flex;flex-direction:column;gap:2px}
+.files .dir{padding:4px 10px 8px;color:var(--o-muted);font-size:12px}
+.files button{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:4px 8px;border:0;border-radius:8px;background:none;color:var(--o-text);font:14px var(--sans);text-align:left;cursor:pointer}
+.files button:hover{background:var(--o-bg3)}
+.files button[aria-pressed=true]{background:var(--teal-soft);color:var(--o-text);font-weight:600}
+.files b{flex:none;min-width:42px;padding:1px 6px;border-radius:8px;color:#17151f;font:500 12px var(--mono);text-align:center}
+.files span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pane{display:flex;flex-direction:column}
+.view{position:relative;aspect-ratio:1100/600;background:#1e1e1e;overflow:hidden}
+.view cav-img{position:absolute;inset:0;width:100%;height:100%}
+.cap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;border-top:1px solid var(--o-line);background:var(--o-bg2);color:var(--o-muted);font-size:13px}
+.cap strong{color:var(--o-text);font-weight:600}
+
+.head{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 56px;align-items:end;margin-bottom:clamp(28px,4vw,48px)}
+
+.sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:0 32px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+.row h3{font-size:15px;font-weight:600}
+.row .n{font:500 14px var(--mono);color:var(--ink2)}
+.row .meter{grid-column:1/-1;height:8px;border-radius:8px;background:var(--paper2);overflow:hidden}
+.row .meter i{display:block;height:100%;border-radius:8px}
+.all{margin-top:20px}
+.all summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;color:var(--teal-ink);font-weight:500}
+#exts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px 32px;margin-top:12px}
+#exts p{font:13px/1.5 var(--mono);color:var(--ink3)}
+#exts b{display:block;font:600 14px var(--sans);color:var(--ink)}
+
+.edits{display:grid;gap:clamp(36px,5vw,64px)}
+.edits article{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(20px,3vw,48px);align-items:center}
+.edits article:nth-child(even) cav-img{order:2}
+.edits cav-img{border-radius:12px;box-shadow:0 18px 44px -26px rgb(0 0 0/.5);width:100%;background:#1e1e1e}
+.edits h3{font-size:clamp(20px,2vw,24px)}
+.edits p{margin-top:8px;color:var(--ink2);font-size:16px;max-width:42ch}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.pair figure{margin:0}
+.pair cav-img{aspect-ratio:16/10 !important}
+.pair figcaption{margin-top:16px}
+
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px;margin-top:28px}
+.step{padding-top:18px;border-top:2px solid var(--ink)}
+.step p{margin-top:8px;color:var(--ink2);font-size:15px}
+.sniff{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;font:14px var(--mono)}
+.sniff span{padding:4px 10px;border-radius:8px;background:var(--paper);border:1px solid var(--line)}
+.sniff .ok{background:var(--teal-soft);border-color:transparent;color:var(--teal-ink);font-weight:500}
+
+.install{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(28px,4vw,56px);align-items:start}
+ol{margin:20px 0 0;padding-left:22px;display:grid;gap:12px;font-size:16px}
+ol li::marker{color:var(--teal-ink);font-weight:600}
+.note{margin-top:20px;padding:14px 16px;border-radius:12px;background:var(--paper2);color:var(--ink2);font-size:14px}
+pre{margin:16px 0 0;padding:14px 16px;border-radius:12px;background:var(--paper2);overflow-x:auto;font:14px/1.6 var(--mono)}
+.shot{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+
+footer{border-top:1px solid var(--line);padding-block:28px;color:var(--ink2);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:center}
+
+@media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"text" "app";grid-template-rows:auto 1fr}.hero>div:first-child{position:static}.hero .app{top:72px}.head,.install,.edits article{grid-template-columns:minmax(0,1fr)}.edits article:nth-child(even) cav-img{order:0}.steps{grid-template-columns:minmax(0,1fr);gap:28px}}
+@media(max-width:640px){.body{grid-template-columns:minmax(0,1fr)}.files{height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--o-line)}.pair{grid-template-columns:minmax(0,1fr)}.sections{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.files .dir{display:none}.files li{flex:none}.files span{display:none}.edits{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:120px 30px minmax(0,1fr)}nav a.hide{display:none}}
+</style>
+</head>
+<body>
+<header>
+	<div class="wrap bar">
+		<a class="brand" href="#top" aria-label="unbox home">
+			<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="21.5" y="4" width="21" height="28" rx="3.5" fill="#6AB0AF" transform="rotate(-7 32 18)"/><path d="M9 31L2.6 21.4a1.6 1.6 0 0 1 1-2.5L17 16.5L24.5 31Z" fill="currentColor"/><path d="M55 31L61.4 21.4a1.6 1.6 0 0 0-1-2.5L47 16.5L39.5 31Z" fill="currentColor"/><path d="M8 31H56V54.5a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4Z" fill="currentColor"/></svg>
+			unbox
+		</a>
+		<nav aria-label="Sections">
+			<a href="#try">Try it</a>
+			<a href="#formats">Formats</a>
+			<a href="#edit">Editing</a>
+			<a class="hide" href="#install">Install</a>
+		</nav>
+	</div>
+</header>
+
+<main id="top">
+	<div class="stage" id="stage">
+	<section class="wrap hero" id="try" aria-labelledby="hero-h">
+		<div>
+			<h1 id="hero-h">Open any file in Obsidian</h1>
+			<p class="lede">Preview 210 file types in a tab or embedded in a note. Edit text, PDF, spreadsheets, Word and images.</p>
+			<div class="cta">
+				<a class="btn main" href="#install">Install unbox</a>
+				<a class="btn" href="https://github.com/th3r-dev/unbox"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>View on GitHub</a>
+			</div>
+		</div>
+
+		<div class="app" aria-label="A replica of Obsidian with unbox installed">
+			<div class="chrome"><i></i><i></i><i></i>
+				<span class="tab"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="21.5" y="4" width="21" height="28" rx="3.5" fill="#6AB0AF" transform="rotate(-7 32 18)"/><path d="M9 31L2.6 21.4a1.6 1.6 0 0 1 1-2.5L17 16.5L24.5 31Z" fill="currentColor"/><path d="M55 31L61.4 21.4a1.6 1.6 0 0 0-1-2.5L47 16.5L39.5 31Z" fill="currentColor"/><path d="M8 31H56V54.5a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4Z" fill="currentColor"/></svg><span id="tabname">mushroom.fbx</span></span>
+			</div>
+			<div class="body">
+				<ul class="files" id="files" aria-label="Files in the vault"><li class="dir">samples</li></ul>
+				<div class="pane">
+					<div class="view"><cav-img id="shot" src="shots/fbx.webp" alt="unbox previewing mushroom.fbx"></cav-img></div>
+					<div class="meter-line" aria-hidden="true"><i id="progress"></i></div>
+					<p class="cap" id="cap" aria-live="polite"></p>
+				</div>
+			</div>
+		</div>
+	</section>
+	</div>
+
+	<section class="band" id="formats" aria-labelledby="formats-h">
+		<div class="wrap">
+			<div class="head">
+				<h2 id="formats-h">All 210 file types get a preview</h2>
+				<p class="lede">The 25 sections of fileinfo.com's common file types. A format with no viewer yet still shows its text and first bytes, so you can tell what it is.</p>
+			</div>
+			<div class="sections" id="sections"></div>
+			<details class="all"><summary>All 210 extensions</summary><div id="exts"></div></details>
+		</div>
+	</section>
+
+	<section class="band" id="edit" aria-labelledby="edit-h">
+		<div class="wrap">
+			<div class="head">
+				<h2 id="edit-h">Edit the everyday ones</h2>
+				<p class="lede">Switch a preview to Edit. Text saves as you type; the editors have a Save button that stays dimmed until there is something to save, and a chip that says Unsaved, Saving or Saved.</p>
+			</div>
+			<div class="edits">
+				<article><cav-img src="shots/sql-edit.webp" alt="A SQL file with rainbow indents, rainbow brackets, syntax colors and line numbers" style="aspect-ratio:1100/252"></cav-img><div><h3>Text and code</h3><p>Rainbow indents and brackets, syntax colors and line numbers, each one a setting. Saves keep the file's line endings.</p></div></article>
+				<article><cav-img src="shots/pdf.webp" alt="The PDF page editor with the Text tool on and a page selected" style="aspect-ratio:1100/471"></cav-img><div><h3>PDF pages</h3><p>Add, insert, duplicate, turn, move and delete pages, add text where you click, and undo. Delete sits apart, in red.</p></div></article>
+				<article><cav-img src="shots/xlsx.webp" alt="A spreadsheet open as an editable grid, with Save and an Unsaved chip" style="aspect-ratio:1100/471"></cav-img><div><h3>Spreadsheets</h3><p>xlsx, xls and ods as a grid with sheet tabs. Values are saved; formatting and formulas are not.</p></div></article>
+				<div class="pair">
+					<figure><cav-img src="shots/docxedit.webp" alt="A Word document open in the editor"></cav-img><figcaption><h3>Word</h3><p>docx opens in a full Word editor to change and save.</p></figcaption></figure>
+					<figure><cav-img src="shots/image.webp" alt="The image editor dialog cropping a picture"></cav-img><figcaption><h3>Images</h3><p>Crop, turn, flip and zoom png, jpg and webp, then save over the file or as a copy.</p></figcaption></figure>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="band" aria-labelledby="how-h">
+		<div class="wrap">
+			<h2 id="how-h">It checks what a file really is</h2>
+			<div class="steps">
+				<div class="step"><h3>Reads the first bytes</h3><p>Before it trusts the extension, unbox looks at the start of the file for a known signature.</p>
+					<div class="sniff"><span>report.bin</span>→<span class="ok">Looks like: ZIP container</span></div></div>
+				<div class="step"><h3>Picks a viewer</h3><p>A ZIP opens as a list of files, a 3D model as a model you can turn, a track as a line on a map.</p></div>
+				<div class="step"><h3>Says what it found</h3><p>The header shows the section, the size and the guess, with links to the format's fileinfo page and to suggest a better preview.</p></div>
+			</div>
+		</div>
+	</section>
+
+	<section class="band" id="install" aria-labelledby="install-h">
+		<div class="wrap install">
+			<div>
+				<h2 id="install-h">Install</h2>
+				<p class="lede" style="margin-top:16px">unbox isn't in the community directory yet. Install it from the latest release.</p>
+				<ol>
+					<li>Download <code>main.js</code>, <code>manifest.json</code> and <code>styles.css</code> from the <a href="https://github.com/th3r-dev/unbox/releases/latest">latest release</a>.</li>
+					<li>Put them in a folder named <code>unbox</code> inside your vault's plugins folder:<pre>&lt;vault&gt;/.obsidian/plugins/unbox/</pre></li>
+					<li>Open Settings → Community plugins, turn off Restricted mode if it is on, and enable <strong>unbox</strong>.</li>
+					<li>Open any file from the file list, or embed one in a note with <code>![[file.ext]]</code>.</li>
+				</ol>
+				<p class="note">Needs Obsidian 1.15 or later. Tested on desktop; not yet on mobile.</p>
+			</div>
+			<figure class="shot" style="margin:0"><cav-img src="shots/settings.webp" alt="unbox settings: the unbox logo and version, then switches for line numbers, rainbow indent, rainbow brackets, syntax colors and wrapping" style="aspect-ratio:1100/856"></cav-img></figure>
+		</div>
+	</section>
+</main>
+
+<footer>
+	<div class="wrap">
+		<span>unbox · MIT license · by th3r-dev</span>
+		<span>Format list from fileinfo.com. Samples from file-format-commons (CC0) and other public files.</span>
+	</div>
+</footer>
+
+<script src="vendor/cavimg.js"></script>
+<script>
+{
+	const pastel = ["var(--c0)", "var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
+	const files = [
+		["mushroom.fbx", "fbx", "3D Image Files", "a model you can turn and zoom"],
+		["query.sql", "sql", "Database Files", "rainbow indents and syntax colors"],
+		["sample.aif", "aif", "Audio Files", "a pastel waveform you can click to seek"],
+		["ffc.xlsx", "xlsx", "Spreadsheet Files", "an editable grid with sheet tabs"],
+		["ffc.pdf", "pdf", "Page Layout Files", "the page editor"],
+		["ffc.docx", "docx", "Text Files", "the document's text and layout"],
+		["gpx-sample.gpx", "gpx", "GIS Files", "the tracks on a map"],
+		["Sarabun.ttf", "ttf", "Font Files", "a type specimen"],
+		["left-pad.tar.gz", "gz", "Compressed Files", "the files inside the archive"],
+		["ffc.csv", "csv", "Data Files", "a table"],
+		["ffc.html", "html", "Web Files", "the page, in a sandbox"],
+		["nestest.nes", "nes", "Game Files", "the text inside and the first bytes"]
+	];
+	const sections = [["Text Files","doc docx eml msg odt pages rtf tex txt wpd"],["Data Files","aae bin csv dat key log mpp obb ppt pptx rpt tar vcf xml"],["Audio Files","aif flac m3u m4a mid mp3 ogg wav wma"],["Video Files","3gp asf avi flv m4v mov mp4 mpg swf ts vob wmv"],["3D Image Files","3dm 3ds blend dae fbx max obj"],["Raster Image Files","bmp dcm dds djvu gif heic jpg png psd tga tif"],["Vector Image Files","ai cdr emf eps ps sketch svg vsdx"],["Page Layout Files","indd oxps pdf pmd pub qxp xps"],["Spreadsheet Files","numbers ods xlr xls xlsx"],["Database Files","accdb crypt14 db mdb odb pdb sql sqlite"],["Executable Files","apk app bat bin cmd com exe ipa jar run sh"],["Game Files","bin dem gam gba nes pak pkg rom sav"],["CAD Files","dgn dwg dxf step stl stp"],["GIS Files","gpx kml kmz osm"],["Web Files","asp aspx cer cfm csr css html js json jsp php xhtml"],["Plugin Files","crx ecf plugin safariextz xpi"],["Font Files","fnt otf ttf woff woff2"],["System Files","ani cab cpl cur deskthemepack dll dmp drv icns ico lnk reg sys"],["Settings Files","cfg ini pkg set"],["Encoded Files","asc bin enc mim uue"],["Compressed Files","7z cbr deb gz pkg rar rpm tar.gz xapk zip zipx"],["Disk Image Files","bin dmg img iso mdf rom vcd"],["Developer Files","appx c class config cpp cs h java kt lua m md pl py sb3 sln swift unity vb vcxproj xcodeproj yml"],["Backup Files","abk arc bak tmp"],["Misc Files","crdownload ics msi nomedia part pkpass srt torrent"]];
+
+	const list = document.getElementById("files");
+	const shot = document.getElementById("shot");
+	const cap = document.getElementById("cap");
+	const tabname = document.getElementById("tabname");
+	list.insertAdjacentHTML("beforeend", files.map(([name, ext], i) =>
+		`<li><button type="button" data-i="${i}" aria-pressed="${i === 0}"><b style="background:${pastel[i % 6]}">.${ext}</b><span>${name}</span></button></li>`).join(""));
+	const buttons = [...list.querySelectorAll("button")];
+	const stage = document.getElementById("stage");
+	const lead = stage.querySelector(".hero > div");
+	const progress = document.getElementById("progress");
+	const still = matchMedia("(prefers-reduced-motion: reduce)");
+	let current = -1;
+	const show = (i) => {
+		if (i === current) return;
+		current = i;
+		const [name, ext, section, what] = files[i];
+		buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+		if (list.scrollHeight > list.clientHeight) list.scrollTo({ top: buttons[i].offsetTop - list.clientHeight / 2, behavior: still.matches ? "auto" : "smooth" });
+		shot.setAttribute("src", `shots/${ext}.webp`);
+		shot.setAttribute("alt", `unbox previewing ${name}: ${what}`);
+		tabname.textContent = name;
+		cap.innerHTML = "";
+		const strong = document.createElement("strong");
+		strong.textContent = name;
+		cap.append(strong, ` · ${section} · ${what} · ${i + 1} of ${files.length}`);
+	};
+	shot.addEventListener("cav-load", () => {
+		if (!still.matches) shot.animate([{ opacity: 0, transform: "translateY(28px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.7,.2,1)" });
+	});
+	const span = () => stage.offsetHeight - innerHeight;
+	const tick = () => {
+		const total = span();
+		const p = total > 0 ? Math.min(1, Math.max(0, -stage.getBoundingClientRect().top / total)) : 0;
+		show(Math.min(files.length - 1, Math.floor(p * files.length)));
+		progress.style.width = `${p * 100}%`;
+		lead.style.transform = still.matches ? "" : `translateY(${-p * 64}px)`;
+	};
+	let queued = false;
+	addEventListener("scroll", () => {
+		if (queued) return;
+		queued = true;
+		requestAnimationFrame(() => { queued = false; tick(); });
+	}, { passive: true });
+	addEventListener("resize", tick);
+	const goTo = (i) => {
+		const total = span();
+		if (total <= 0) return show(i);
+		scrollTo({ top: stage.offsetTop + ((i + 0.5) / files.length) * total, behavior: still.matches ? "auto" : "smooth" });
+	};
+	list.addEventListener("click", (e) => {
+		const b = e.target.closest("button");
+		if (b) goTo(Number(b.dataset.i));
+	});
+	list.addEventListener("keydown", (e) => {
+		if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+		const at = buttons.indexOf(document.activeElement);
+		if (at < 0) return;
+		e.preventDefault();
+		const next = (at + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : buttons.length - 1)) % buttons.length;
+		buttons[next].focus({ preventScroll: true });
+		goTo(next);
+	});
+	tick();
+
+	const max = Math.max(...sections.map(([, e]) => e.split(" ").length));
+	document.getElementById("sections").innerHTML = sections.map(([name, exts], i) => {
+		const n = exts.split(" ").length;
+		return `<div class="row"><h3>${name.replace(" Files", "")}</h3><span class="n">${n}</span><span class="meter"><i style="width:${(n / max) * 100}%;background:${pastel[i % 6]}"></i></span></div>`;
+	}).join("");
+	document.getElementById("exts").innerHTML = sections.map(([name, exts]) => `<p><b>${name}</b>${exts.split(" ").map((e) => "." + e).join(" ")}</p>`).join("");
+}
+</script>
+</body>
+</html>

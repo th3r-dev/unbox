@@ -10,6 +10,8 @@
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-6AB0AF"></a>
 </p>
 
+<p align="center"><a href="https://th3r-dev.github.io/unbox/">Website</a> · <a href="https://github.com/th3r-dev/unbox/releases/latest">Latest release</a></p>
+
 <p align="center"><img src="docs/assets/social-preview.png" alt="unbox previews a SQL file with rainbow syntax, a 3D model and an audio waveform inside Obsidian" width="720"></p>
 
 Preview the common file formats in Obsidian, and edit text, PDF, spreadsheets and Word documents.
@@ -82,7 +84,6 @@ Two commands make new files: **Create a new PDF** and **Create a new spreadsheet
 | ![PDF page editor](docs/evidence/0.3.1/02-pdf-text-toggle.png) | ![Spreadsheet editor with Save and the Unsaved chip](docs/evidence/0.3.1/03-sheet-unsaved.png) |
 | ![Audio waveform player](docs/evidence/0.3.0/11-audio.png) | ![Settings page with the unbox logo](docs/evidence/0.4.0/01-settings-logo.png) |
 
-The repo is private, so these images load on GitHub for signed-in members only. Obsidian can't load them.
 Inside Obsidian, the unbox mark is the tab icon for every file it opens and heads its settings page.
 
 ## Settings

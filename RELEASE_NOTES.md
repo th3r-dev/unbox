@@ -1,8 +1,6 @@
-bucket-sort is now **unbox**.
+unbox is now public.
 
-- **New name and id.** The plugin id is now `unbox`, and the repo is `th3r-dev/unbox`. Obsidian treats it as a new plugin: install `unbox`, then remove `bucket-sort`. Settings from bucket-sort aren't carried over, so pick your palette and options again.
-- **New mark.** An open box with a teal file coming out of it, on the logos and the social preview.
-- **The logo inside Obsidian.** The unbox mark is the tab icon for every file unbox opens. It also heads the plugin's settings page, with the version. Both are drawn from the plugin itself, so they show without a network connection.
-- **MIT license.** unbox is now licensed under MIT.
+- **Public repo.** The source, the samples and the releases are open to everyone at github.com/th3r-dev/unbox, under the MIT license.
+- **Website.** A landing page at th3r-dev.github.io/unbox shows what unbox does. Scroll through its Obsidian window to see 12 sample files previewed, one after another, and find the full list of 210 file types, the editors and how to install.
 
-Nothing else about the plugin changed since 0.3.2.
+The plugin itself is unchanged since 0.4.0.
