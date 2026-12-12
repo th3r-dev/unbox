@@ -10,7 +10,7 @@
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
 		"lint": "eslint ."
 	},
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"devDependencies": {
 		"@codemirror/commands": "^6.11.2",
 		"@codemirror/language": "^6.13.1",
