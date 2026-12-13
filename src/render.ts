@@ -357,6 +357,15 @@ function modeSwitch(el: HTMLElement, mode: Mode, pick: (m: Mode) => void): void 
 	}
 }
 
+/** The viewer for a file: what its content is, unless the extension's own editor can take it. */
+function viewerKind(ext: string, own: Kind, bytes: Uint8Array, detected: Detected | undefined): { kind: Kind; codeNotVideo: boolean } {
+	if ((own === "model" && canParseModel(ext)) || own === "sheet" || own === "word") return { kind: own, codeNotVideo: false };
+	const kind = detected?.kind ?? own;
+	// .ts is both a video (MPEG transport stream, caught by sniff) and TypeScript: text is code
+	const codeNotVideo = kind === "media" && !detected && looksText(bytes);
+	return { kind: codeNotVideo ? "auto" : kind, codeNotVideo };
+}
+
 export async function render(app: App, file: TFile, el: HTMLElement, owner: Component, embed: boolean, redraw?: () => void): Promise<Ctx | undefined> {
 	el.empty();
 	const root = embed ? el.createDiv() : el;
@@ -371,11 +380,7 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 	const bytes = big ? new Uint8Array() : new Uint8Array(await app.vault.readBinary(file));
 	const detected = sniff(bytes);
 	const own = kindOf(ext);
-	let kind: Kind = detected?.kind ?? own;
-	if ((own === "model" && canParseModel(ext)) || own === "sheet" || own === "word") kind = own;
-	// .ts is both a video (MPEG transport stream, caught by sniff) and TypeScript: text is code
-	const codeNotVideo = kind === "media" && !detected && looksText(bytes);
-	if (codeNotVideo) kind = "auto";
+	const { kind, codeNotVideo } = viewerKind(ext, own, bytes, detected);
 	// the content picked another viewer than the extension (a .txt that is a PNG): say so. Containers
 	// (zip, tar, gz) are how many extensions are built, so they're not a surprise.
 	const end = header(head, file, codeNotVideo ? ["Developer Files"] : sectionsOf(file.name), detected, detected !== undefined && kind !== own && kind !== "zip" && kind !== "archive");

@@ -45,7 +45,7 @@ class TextPrompt extends Modal {
 }
 
 class PdfPicker extends FuzzySuggestModal<TFile> {
-	constructor(app: App, private self: TFile, private done: (f: TFile) => void) { super(app); this.setPlaceholder("Pick a PDF from this folder to insert after the selected page"); }
+	constructor(app: App, private readonly self: TFile, private readonly done: (f: TFile) => void) { super(app); this.setPlaceholder("Pick a PDF from this folder to insert after the selected page"); }
 	getItems(): TFile[] {
 		return (this.self.parent?.children ?? []).filter((f): f is TFile => f instanceof TFile && f.extension.toLowerCase() === "pdf" && f !== this.self);
 	}
