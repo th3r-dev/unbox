@@ -21,4 +21,8 @@
 - **Settings apply at once.** Changing a setting updates open tabs and embeds. Turning unbox on
   shows embeds in notes that are already open, and the PDF and audio settings switch open tabs to
   the right viewer, with no Obsidian restart.
-- **Header links have icons**, and the audio player no longer names the library it uses.
+- **A quieter header.** One row: kind and size (and the name, in embeds), then Preview / Edit and an info menu with
+  About and Suggest a better preview. A warning shows only when a file's content doesn't match its
+  name. The audio player no longer names the library it uses.
+- **Color swatches.** Text and fill color open a picker of swatches (basic colors, your palette,
+  Custom and None) instead of a list of color names.

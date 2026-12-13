@@ -187,8 +187,13 @@ Requirements:
 
 - FR-24: Files that can be edited shall open in Edit mode, unless the setting "Open files in" is
   Preview. The Preview/Edit switch stays.
-- FR-25: The header links shall each carry an icon: "About .ext" an info icon, "Suggest a better
-  preview" a message icon. Icons are decorative (`aria-hidden`); the link text stays.
+- FR-25: The header shall be one row: the file name (embeds only; a tab has it in its title bar),
+  its kind and size in muted text, then (at the end) the save status, the Preview/Edit switch and an
+  info button. The info button opens a menu with the content type,
+  "About .ext" (info icon) and "Suggest a better preview" (message icon). The content type shows in
+  the row, as a warning ("Read as PNG image"), only when it picked a different viewer than the
+  extension, containers (zip, tar, gz) aside. Below 360px the size hides. (Revised after review: the
+  three colored tags and the second row of underlined links read as noise.)
 - FR-26: Changing a setting shall apply at once to every open unbox tab and embed. Enabling the plugin
   shall re-render open notes that embed a format unbox handles, and turning PDF or audio take-over on
   or off shall reopen tabs of those formats in the right viewer. No Obsidian reload.
@@ -257,7 +262,12 @@ cost down):
 Verdict: build as written. First move: the pure parts (save tracker, grid model, range and TSV) with
 unit tests, then the views.
 
-Result (0.6.0): T-19 to T-24 and E-20 to E-31 pass on Obsidian 1.15.1. Evidence in
+- FR-39: The text and fill color buttons shall open a swatch popover, not a text menu: 8 basic colors,
+  the palette's colors, Custom (the system color picker) and None (removes the color). Each swatch
+  has a name for its label and tooltip; the current color is ringed; Escape or a click outside
+  closes it; the button's bar shows the last color.
+
+Result (0.6.0): T-19 to T-24 and E-20 to E-33 pass on Obsidian 1.15.1. Evidence in
 `docs/evidence/0.6.0/`.
 
 Found while testing, and fixed:

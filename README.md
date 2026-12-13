@@ -23,11 +23,12 @@ Open a file from the file list, or embed it in a note:
 ![[track.gpx]]
 ```
 
-Each preview starts with a header that says what the file is: its section in
-[fileinfo.com's common file types](https://fileinfo.com/filetypes/common), its size, and what the
-bytes look like ("Looks like: ZIP container"). That tells you when a name doesn't match the content.
-Two links follow: **About .ext** opens the format's fileinfo page, and **Suggest a better preview**
-opens a GitHub issue with the format already filled in. The issue never includes the file itself.
+Each preview starts with one header row: the file name (in embeds; a tab shows it in its title), its kind (its section in
+[fileinfo.com's common file types](https://fileinfo.com/filetypes/common)) and size, and the
+Preview / Edit switch. When the bytes say something else than the name, the row says so ("Read as
+PNG image"). The **info** button has what the bytes look like and two links: **About .ext** opens the
+format's fileinfo page, and **Suggest a better preview** opens a GitHub issue with the format
+already filled in. The issue never includes the file itself.
 
 ## What you see
 
@@ -77,7 +78,7 @@ you didn't save, and says so.
   click a row number, a column letter or the corner for a whole row, column or sheet; type, Enter,
   F2 or double-click to edit; Delete clears; Ctrl/Cmd+C, X and V copy, cut and paste (one value
   pasted over a range fills it); Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z undo and redo. The bar above the
-  grid shows the selected range and its sum. In .xlsx: bold, italic, text color, fill color and clear
+  grid shows the selected range and its sum. In .xlsx: bold, italic, text color and fill color (from a swatch picker), and clear
   formatting, and the file keeps its formatting, formulas, column widths and merged cells. Formulas
   aren't computed here: a formula you type shows until a spreadsheet app opens the file. .xlsm, .xls
   and .ods save cell values only.

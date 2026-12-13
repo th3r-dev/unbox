@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { type Book, type Cell, coerce, columnName, readBook, width, writeBook } from "./book.ts";
 
 export interface Style { bold: boolean; italic: boolean; color?: string; fill?: string }
+/** A style change; an empty color or fill ("") removes it. */
 export type StylePatch = Partial<Style>;
 /** Inclusive, zero-based, r0 <= r1 and c0 <= c1. */
 export interface Range { r0: number; c0: number; r1: number; c1: number }
@@ -80,6 +81,19 @@ export function parseTsv(text: string): string[][] {
 	return rows;
 }
 
+/** A name for a palette color, for its label and tooltip: "Light blue" and the like. */
+export function colorName(hex: string): string {
+	const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+	const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+	if (d < 0.08) return max > 0.85 ? "White" : max < 0.15 ? "Black" : "Gray";
+	const h = (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+	const hue = [[15, "red"], [40, "orange"], [65, "yellow"], [160, "green"], [195, "teal"], [235, "blue"], [290, "purple"], [335, "pink"], [360, "red"]] as const;
+	const name = hue.find(([top]) => h < top)?.[1] ?? "red";
+	const l = (max + min) / 2;
+	const word = name[0].toUpperCase() + name.slice(1);
+	return l > 0.7 ? `Light ${name}` : l < 0.35 ? `Dark ${name}` : word;
+}
+
 export function sumCount(values: Cell[]): { sum: number; count: number; numbers: number } {
 	let sum = 0, count = 0, numbers = 0;
 	for (const v of values) {
@@ -156,9 +170,11 @@ class ExcelGrid implements Grid {
 			const font: Partial<ExcelJS.Font> = { ...style.font };
 			if (patch.bold !== undefined) font.bold = patch.bold;
 			if (patch.italic !== undefined) font.italic = patch.italic;
-			if (patch.color !== undefined) font.color = { argb: argb(patch.color) };
+			if (patch.color === "") delete font.color;
+			else if (patch.color !== undefined) font.color = { argb: argb(patch.color) };
 			style.font = font;
-			if (patch.fill !== undefined) style.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(patch.fill) } };
+			if (patch.fill === "") delete style.fill;
+			else if (patch.fill !== undefined) style.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(patch.fill) } };
 			cell.style = style;
 		}
 	}

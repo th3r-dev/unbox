@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import ExcelJS from "exceljs";
 import { readBook, writeBook } from "./book.ts";
-import { moveIn, openGrid, shiftMerge, parseTsv, rangeOf, rangeRef, sumCount, toTsv } from "./grid.ts";
+import { colorName, moveIn, openGrid, shiftMerge, parseTsv, rangeOf, rangeRef, sumCount, toTsv } from "./grid.ts";
 import { Tracker } from "./save.ts";
 
 const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -116,6 +116,12 @@ void test("T-21 xlsx grid keeps formulas, widths, merges and styles; edits value
 	assert.equal(shiftMerge("D5:E6", "row", 4, 1, 0), null, "deleting a row of a merge drops the merge");
 	assert.equal(shiftMerge("D5:E6", "row", 10, 0, 1), "D5:E6", "changes below a merge leave it");
 
+	g.format(0, rangeOf([1, 1], [1, 1]), { fill: "" });
+	assert.equal(g.view(0, 1, 1).style?.fill, undefined, "an empty fill removes the fill and keeps the rest");
+	assert.equal(g.view(0, 1, 1).style?.italic, true);
+	g.format(0, rangeOf([0, 0], [0, 0]), { color: "" });
+	assert.equal(g.view(0, 0, 0).style?.color, undefined, "an empty color goes back to automatic");
+
 	g.format(0, rangeOf([0, 0], [0, 0]), null);
 	assert.deepEqual(g.view(0, 0, 0).style, undefined, "clear formatting removes font and fill");
 	assert.equal(g.addSheet(), 1);
@@ -156,7 +162,9 @@ void test("T-23 values grid for xls, ods and xlsm", async () => {
 	}
 });
 
-void test("T-24 sum and count over the numbers in a selection", () => {
+void test("T-24 sum and count over the numbers in a selection; color names", () => {
 	assert.deepEqual(sumCount([1, "a", 2.5, null, true]), { sum: 3.5, count: 4, numbers: 2 });
 	assert.deepEqual(sumCount([null, ""]), { sum: 0, count: 0, numbers: 0 });
+	assert.deepEqual(["#a6c8e2", "#f5a89a", "#ffeeb3", "#b4d7cd", "#9fa0ff", "#f8bed7", "#7a7a7a", "#cb7087"].map(colorName),
+		["Light blue", "Light red", "Light yellow", "Light teal", "Light purple", "Light pink", "Gray", "Red"], "palette colors get a name for their label");
 });

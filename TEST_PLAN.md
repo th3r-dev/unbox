@@ -43,7 +43,7 @@ driven over CDP. Each sample was opened in a tab, and `Samples.md` shows all of 
 | T-23 | FR-33 | Values grid (xls, ods, xlsm): edits, row/column ops and paste round-trip as before; formatting reports unsupported | unit || pass |
 | T-24 | FR-34 | Selection sum and count over numbers only | unit || pass |
 | E-20 | FR-24 | `query.sql`, `ffc.csv`, `ffc.xlsx`, `ffc.docx` open in Edit; setting "Open files in: Preview" opens them in Preview with no reload | e2e || pass |
-| E-21 | FR-25 | Header links show an info and a message icon next to their text | e2e || pass |
+| E-21 | FR-25 | Header is one row (name in embeds only, kind · size, switch, info button); the info button lists content type, About, Suggest; under 360px the size hides; a .txt holding a PNG says "Read as PNG image", and of the 25 samples no other file does | e2e || pass |
 | E-22 | FR-26 | Disable and enable the plugin with `Samples.md` open: embeds come back without reopening the note; palette change recolors an open embed | e2e || pass |
 | E-23 | FR-26 | "Open PDF files here" off then on with `ffc.pdf` open: the tab switches viewer each time | e2e || pass |
 | E-24 | FR-28 | Cmd/Ctrl+S saves the text, sheet and Word editors with Autosave off; "Save file" command does the same | e2e || pass |
@@ -54,6 +54,8 @@ driven over CDP. Each sample was opened in a tab, and `Samples.md` shows all of 
 | E-29 | FR-35, FR-36 | Theme Light, Dark, Follow in both Obsidian themes: grid, text and Word chrome follow; Word toolbar buttons have no Obsidian fill | e2e || pass |
 | E-30 | FR-37 | Text, sheet, PDF and Word toolbars side by side: same bar, group order and status place | e2e || pass |
 | E-31 | FR-38 | "Edit in embeds" off: no switch in `Samples.md`; on: switch shows, a CSV embed edit saves | e2e || pass |
+| E-32 | FR-39 | Fill color opens 14 named swatches with the current one ringed and focused; Red fills the cell and the bar; None removes the fill; Escape and a click outside close it | e2e || pass |
+| E-33 | FR-39 | T-21 extension: an empty color or fill removes it and keeps the cell's other formatting; palette colors get distinct names | unit || pass |
 | M-1 | — | Mobile app | — | NOT ASSESSED (desktop only so far) |
 
 0.6.0 ran on Obsidian 1.15.1 (a second instance on a scratch copy of `samples/`, CDP port 9333), with

@@ -1,4 +1,4 @@
-import { type App, Component, Scope, type TFile, setIcon } from "obsidian";
+import { type App, Component, Menu, Scope, type TFile, setIcon } from "obsidian";
 import { gunzip, listTar, listZip, previewEntry, readEntry, type Entry } from "./containers.ts";
 import { aiffToWav, officeContent, parseCsv, parseGeo, type Table } from "./extract.ts";
 import { type Kind, kindOf, langOf, mimeOf, sectionsOf } from "./formats.ts";
@@ -36,26 +36,40 @@ export function formatSize(n: number): string {
 	return `${i ? n.toFixed(1) : n} ${units[i]}`;
 }
 
-function header(el: HTMLElement, file: TFile, detected?: Detected): void {
+/**
+ * One row: the name, then the kind and size in quiet text, then (at the end) the mode switch and a
+ * menu with the rarely used links. The content type shows only when it overrode the extension.
+ * Returns the end group, where the mode switch goes.
+ */
+function header(el: HTMLElement, file: TFile, detected: Detected | undefined, readAs: boolean): HTMLElement {
 	const sections = sectionsOf(file.name);
-	el.createSpan({ cls: "unbox-name", text: file.name });
-	el.createSpan({ cls: "unbox-tag", text: sections.length ? sections.join(" / ") : "Not in the common formats list" });
-	el.createSpan({ cls: "unbox-tag", text: formatSize(file.stat.size) });
-	if (detected) el.createSpan({ cls: "unbox-tag", text: `Looks like: ${detected.label}` });
-	const links = el.createSpan({ cls: "unbox-links" });
 	const ext = file.extension.toLowerCase();
-	link(links, `About .${ext}`, `https://fileinfo.com/extension/${encodeURIComponent(ext)}`, "info");
+	el.createSpan({ cls: "unbox-name", text: file.name, attr: { title: file.path } });
+	const kind = sections.length ? sections.map((s) => s.replace(/ Files$/, "")).join(" / ") : "Other";
+	const meta = el.createSpan({ cls: "unbox-meta" });
+	meta.createSpan({ text: kind });
+	meta.createSpan({ cls: "unbox-size", text: ` · ${formatSize(file.stat.size)}` });
+	if (readAs && detected) {
+		const warn = el.createSpan({ cls: "unbox-read-as" });
+		setIcon(warn.createSpan({ attr: { "aria-hidden": "true" } }), "alert-triangle");
+		warn.createSpan({ text: `Read as ${detected.label}` });
+	}
+	const end = el.createDiv({ cls: "unbox-head-end" });
 	const issue = new URLSearchParams({
 		title: `Preview for .${ext}`,
 		body: `Format: .${ext}\nSection: ${sections.join(", ") || "-"}\nDetected: ${detected?.label ?? "-"}\nSize: ${formatSize(file.stat.size)}\n\nWhat should the preview show?\n`,
 	});
-	link(links, "Suggest a better preview", `${ISSUES}?${issue.toString()}`, "message-square-plus");
-}
-
-function link(el: HTMLElement, text: string, href: string, icon: string): void {
-	const a = el.createEl("a", { cls: "unbox-link", href });
-	setIcon(a.createSpan({ cls: "unbox-link-icon", attr: { "aria-hidden": "true" } }), icon);
-	a.createSpan({ text });
+	const more = end.createEl("button", { cls: "clickable-icon unbox-more", attr: { type: "button", "aria-label": `About .${ext}, suggest a better preview` } });
+	setIcon(more, "info");
+	more.addEventListener("click", () => {
+		const menu = new Menu();
+		if (detected) menu.addItem((i) => i.setTitle(`Content: ${detected.label}`).setIcon("file-search").setDisabled(true));
+		menu.addItem((i) => i.setTitle(`About .${ext}`).setIcon("info").onClick(() => window.open(`https://fileinfo.com/extension/${encodeURIComponent(ext)}`)));
+		menu.addItem((i) => i.setTitle("Suggest a better preview").setIcon("message-square-plus").onClick(() => window.open(`${ISSUES}?${issue.toString()}`)));
+		const r = more.getBoundingClientRect();
+		menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
+	});
+	return end;
 }
 
 function note(el: HTMLElement, text: string, warn = false): void {
@@ -333,7 +347,8 @@ function editable(kind: Kind, ext: string, bytes: Uint8Array): boolean {
 }
 
 function modeSwitch(el: HTMLElement, mode: Mode, pick: (m: Mode) => void): void {
-	const group = el.createDiv({ cls: "unbox-modes", attr: { role: "group", "aria-label": "Mode" } });
+	const group = createDiv({ cls: "unbox-modes", attr: { role: "group", "aria-label": "Mode" } });
+	el.insertBefore(group, el.querySelector(".unbox-more"));
 	for (const [m, icon, label] of [["preview", "eye", "Preview"], ["edit", "pencil", "Edit"]] as const) {
 		const b = group.createEl("button", { cls: `unbox-mode${m === mode ? " is-active" : ""}`, attr: { type: "button", "aria-pressed": String(m === mode) } });
 		setIcon(b.createSpan(), icon);
@@ -355,10 +370,12 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 	const big = file.stat.size > MAX_READ;
 	const bytes = big ? new Uint8Array() : new Uint8Array(await app.vault.readBinary(file));
 	const detected = sniff(bytes);
-	header(head, file, detected);
 	const own = kindOf(ext);
 	let kind: Kind = detected?.kind ?? own;
 	if ((own === "model" && canParseModel(ext)) || own === "sheet" || own === "word") kind = own;
+	// the content picked another viewer than the extension (a .txt that is a PNG): say so. Containers
+	// (zip, tar, gz) are how many extensions are built, so they're not a surprise.
+	const end = header(head, file, detected, detected !== undefined && kind !== own && kind !== "zip" && kind !== "archive");
 	root.dataset.unboxKind = kind;
 	if (big && !STREAMED.includes(kind)) {
 		note(body, `The file is ${formatSize(file.stat.size)}. Files over ${formatSize(MAX_READ)} are not read, so only the format details are shown.`);
@@ -366,8 +383,9 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 	}
 	const canEdit = (!embed || settings.editInEmbeds) && editable(kind, ext, bytes);
 	const mode: Mode = canEdit ? (modes.get(file.path) ?? settings.defaultMode) : "preview";
-	const statusEl = head.createSpan({ cls: "unbox-status", attr: { "aria-live": "polite" } });
-	if (canEdit && redraw) modeSwitch(head, mode, (m) => { modes.set(file.path, m); redraw(); });
+	const statusEl = createSpan({ cls: "unbox-status", attr: { "aria-live": "polite" } });
+	end.prepend(statusEl);
+	if (canEdit && redraw) modeSwitch(end, mode, (m) => { modes.set(file.path, m); redraw(); });
 	const c: Ctx = {
 		app, file, ext, bytes, body, owner, detected, embed,
 		edit: mode === "edit",
