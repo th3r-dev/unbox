@@ -62,6 +62,7 @@ export function showModel(el: HTMLElement, bytes: Uint8Array, ext: string, owner
 	const controls = new OrbitControls(camera, renderer.domElement);
 	controls.target.copy(center);
 	controls.enableDamping = true;
+	controls.autoRotate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 	const resize = () => {
 		const w = el.clientWidth || 480;
