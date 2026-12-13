@@ -6,6 +6,9 @@
 </h1>
 
 <p align="center">
+  <a href="https://obsidian.md/plugins?id=unbox"><img alt="obsidian downloads" src="https://img.shields.io/badge/dynamic/json?logo=obsidian&logoColor=white&color=483699&label=downloads&query=%24%5B%22unbox%22%5D.downloads&url=https%3A%2F%2Fraw.githubusercontent.com%2Fobsidianmd%2Fobsidian-releases%2Fmaster%2Fcommunity-plugin-stats.json"></a>
+  <a href="https://github.com/th3r-dev/unbox/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/th3r-dev/unbox?sort=semver&label=release&color=8B6CEF"></a>
+  <a href="https://github.com/th3r-dev/unbox/actions/workflows/ci.yml"><img alt="ci" src="https://img.shields.io/github/actions/workflow/status/th3r-dev/unbox/ci.yml?branch=dev&event=push&label=ci"></a>
   <img alt="obsidian" src="https://img.shields.io/badge/obsidian-%E2%89%A51.15-483699?logo=obsidian&logoColor=white">
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-6AB0AF"></a>
 </p>
@@ -155,10 +158,11 @@ The Obsidian review lists what a plugin's code can reach. This is what unbox doe
   image, so a model in your vault can't make a request. **About .ext**, **Suggest a better
   preview** and the palette links in Settings are plain links that open in your browser when you
   click them.
-- **Vault file list.** Only **Insert pages from another PDF** reads the list of files in the vault,
-  to show the PDFs you can pick from.
-- **Clipboard.** The Word editor and the spreadsheet use the clipboard, only for copy, cut and paste
-  while you edit.
+- **Vault file list.** unbox never lists the files in your vault. **Insert pages from another PDF**
+  shows the PDFs in the same folder as the open one, read from that folder alone.
+- **Clipboard.** The spreadsheet copies, cuts and pastes through the copy and paste events of the
+  keys you press, without reading the clipboard on its own. The Word editor's **Copy**, **Cut** and
+  **Paste** menu items read or write the clipboard when you click them. Nothing else touches it.
 - **WebAssembly and base64.** The text shaper used by the Word editor (HarfBuzz) and the audio
   decoders for MP3, FLAC, Opus, Vorbis, AAC and WMA are WebAssembly, bundled into `main.js` as base64. They
   are part of the npm packages listed in `package-lock.json`. None is downloaded at runtime.

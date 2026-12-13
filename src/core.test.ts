@@ -69,7 +69,9 @@ void test("T-2 registration list is single-segment and includes the explicit kin
 	assert.equal(kindOf("xlsx"), "sheet");
 	assert.equal(kindOf("pdf"), "pdf");
 	assert.equal(langOf("py"), "python");
-	assert.equal(langOf("rs"), "rs");
+	assert.equal(langOf("rs"), "rust");
+	assert.equal(langOf("ts"), "typescript");
+	assert.ok(exts.includes("rs") && exts.includes("go") && exts.includes("rb"));
 });
 
 void test("T-3 sniffing by content, not by name", () => {

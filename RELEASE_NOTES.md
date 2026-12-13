@@ -1,41 +1,30 @@
-## 0.6.0
+## 0.7.0
 
-- **Files open ready to edit.** Text, CSV, HTML, spreadsheets and Word documents start in Edit. A
-  new setting, **Open files in**, sets Preview instead.
-- **Saving.** Changes save on their own a moment after you stop, and when you close the file.
-  **Ctrl/Cmd+S** and a new **Save file** command save at once. Turn **Autosave** off to save only
-  when you ask.
-- **Spreadsheets work like Sheets and Excel.** Drag, Shift+click or Shift+arrows to select a range;
-  click a row number, column letter or the corner to select a whole row, column or sheet. Delete
-  clears a range; copy, cut and paste work on ranges; undo and redo go back 50 steps. The bar above
-  the grid shows the selected range and its sum.
-- **Colors and formatting in .xlsx.** Bold, italic, text color, fill color and clear formatting
-  (Ctrl/Cmd+B and I too). .xlsx files now keep their formatting, formulas, column widths and merged
-  cells when you save.
-- **Editor theme.** Follow Obsidian, Light or Dark, for every editor and the Word editor.
-- **Word editor buttons.** Obsidian's button style no longer paints the Word editor's toolbar buttons
-  dark.
-- **One toolbar layout.** The spreadsheet, PDF and Word toolbars share one layout: undo first,
-  then editing, then delete, with the save status and Save at the end.
-- **Edit in embeds.** A new setting (off by default) lets you edit files embedded with `![[file]]`.
-- **Settings apply at once.** Changing a setting updates open tabs and embeds. Turning unbox on
-  shows embeds in notes that are already open, and the PDF and audio settings switch open tabs to
-  the right viewer, with no Obsidian restart.
-- **A quieter header.** One row: kind and size (and the name, in embeds), then Preview / Edit and an info menu with
-  About and Suggest a better preview. A warning shows only when a file's content doesn't match its
-  name. The audio player no longer names the library it uses.
-- **Color swatches.** Text and fill color open a picker of swatches (basic colors, your palette,
-  Custom and None) instead of a list of color names.
+- **3D models turn on their own.** A model turns slowly for as long as it's open, so you see every
+  side without touching it. Drag to turn it yourself and scroll to zoom, as before. If your system
+  is set to reduce motion, it stays still.
+- **TypeScript opens as code.** A `.ts` file used to open in the video player, because `.ts` is
+  also the MPEG transport stream video format. A `.ts` that holds text now opens in the code
+  editor with TypeScript colors. A real `.ts` video still plays as video.
+- **Go, Rust and Ruby.** `.go`, `.rs` and `.rb` files open in unbox with syntax colors.
+- **Code samples.** `samples/code/` has a short program in each of JavaScript, TypeScript,
+  Python, Java, C#, C, Go, Rust, Kotlin, Swift, PHP, Ruby, Shell and SQL. Each counts the words in
+  a sentence, so they're easy to compare.
+- **Support links in settings.** The bottom of the unbox settings has **GitHub**, **Sponsor** and
+  **Report a bug**. The plugin's entry in Obsidian also links to the sponsor page now.
+- **Insert pages from another PDF** lists the PDFs in the same folder as the open one. unbox no
+  longer reads the list of files in your vault.
+- The settings line counts the file types unbox opens (219) instead of showing a fixed number.
 
 ### Evidence
 
-Tested on Obsidian 1.15.1 against `samples/`, with real mouse and keyboard input where it matters.
-Every case in [TEST_PLAN.md](https://github.com/th3r-dev/unbox/blob/HEAD/TEST_PLAN.md) passes:
-E-20 to E-33 in Obsidian, T-19 to T-24 and E-33 as unit tests (25 of 25). Lint has zero warnings,
-and `npm audit` finds 0 vulnerabilities.
+Tested on Obsidian 1.15.1 against `samples/`. E-34 to E-37 in
+[TEST_PLAN.md](https://github.com/th3r-dev/unbox/blob/HEAD/TEST_PLAN.md) pass in Obsidian, along with
+the 25 unit tests. Lint has zero warnings, and `npm audit` finds 0 vulnerabilities.
 
 | | |
 |---|---|
-| ![A range selected in a spreadsheet with the fill color menu open](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.6.0/01-sheet-range-fill-menu.png) | ![The Word editor in the dark editor theme](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.6.0/02-word-dark-theme.png) |
-| ![An HTML file opening in Edit](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.6.0/03-html-opens-in-edit.png) | ![The one-row header: kind and size, Preview / Edit, info button](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.6.0/04-header-one-row.png) |
-| ![The fill color swatches with Custom and None](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.6.0/05-color-swatches.png) | |
+| ![A 3D mushroom model, first frame](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/01-model-spins-a.png) | ![The same model a moment later, turned](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/02-model-spins-b.png) |
+| ![hello.ts open as TypeScript code with the Developer label](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/03-typescript-as-code.png) | ![hello.rs open as Rust code](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/04-rust-as-code.png) |
+| ![The Support group at the bottom of the settings](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/05-settings-support.png) | ![The PDF picker listing only the PDF in the same folder](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/06-pdf-picker-this-folder.png) |
+| ![The Developer Files section of Samples.md with the code embeds](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/07-samples-developer-section.png) | |

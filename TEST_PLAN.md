@@ -56,10 +56,19 @@ driven over CDP. Each sample was opened in a tab, and `Samples.md` shows all of 
 | E-31 | FR-38 | "Edit in embeds" off: no switch in `Samples.md`; on: switch shows, a CSV embed edit saves | e2e || pass |
 | E-32 | FR-39 | Fill color opens 14 named swatches with the current one ringed and focused; Red fills the cell and the bar; None removes the fill; Escape and a click outside close it | e2e || pass |
 | E-33 | FR-39 | T-21 extension: an empty color or fill removes it and keeps the cell's other formatting; palette colors get distinct names | unit || pass |
+| E-34 | FR-40 | `mushroom.fbx`: two canvas frames 1 s apart differ with nothing touched; with `prefers-reduced-motion: reduce` emulated, two frames are the same | e2e || pass |
+| E-35 | FR-41, FR-42 | `hello.ts`, `.rs`, `.go`, `.rb`, `.java`, `.py` open in the code editor with syntax colors, none as video; `hello.ts` and `hello.rs` say Developer; `sample.m4v` and an MPEG-TS `clip.ts` still open as Video | e2e || pass |
+| E-36 | FR-43 | Settings: Support group last; GitHub, Sponsor and Report a bug open the repo, the Sponsors page and a new issue, in that order; the top line says "Preview 219 file types" | e2e || pass |
+| E-37 | FR-44 | `ffc.pdf` → Insert pages from another PDF lists `second.pdf` from the same folder and not `code/elsewhere.pdf` | e2e || pass |
+| T-2 | FR-41, FR-42 | (extended) `rs`, `go` and `rb` register; `langOf("rs")` is rust and `langOf("ts")` typescript | unit || pass |
 | M-1 | — | Mobile app | — | NOT ASSESSED (desktop only so far) |
 
 0.6.0 ran on Obsidian 1.15.1 (a second instance on a scratch copy of `samples/`, CDP port 9333), with
 real mouse and keyboard input through Playwright for E-24, E-26 and E-27.
+
+0.7.0 ran the same way, with E-34 to E-37 driven from one Playwright script; screenshots in
+`docs/evidence/0.7.0/`. The 10 samples with a toolchain on the test Mac (JavaScript, TypeScript,
+Python, Java, C, Rust, Ruby, Swift, Shell, SQL) were also run, and each printed `the: 3` first.
 
 Evidence: `docs/evidence/0.1.0/` (`view-*` is one per sample in a tab, `embed-*` is `Samples.md`) and
 `docs/evidence/0.3.0/` (one per editor).

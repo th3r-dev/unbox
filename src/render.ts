@@ -14,7 +14,8 @@ const canParseModel = (ext: string) => MODEL_EXTS.has(ext);
 const MAX_READ = 64 * 1024 * 1024;
 const MAX_TEXT = 200_000;
 const MAX_ROWS = 1000;
-const ISSUES = "https://github.com/th3r-dev/unbox/issues/new";
+export const REPO = "https://github.com/th3r-dev/unbox";
+export const ISSUES = `${REPO}/issues/new`;
 const AUDIO = new Set(["aif", "aiff", "wma", "mp3", "wav", "flac", "ogg", "m4a", "opus", "mid"]);
 const STREAMED: Kind[] = ["media", "image"];
 const PLAYS_IN_OBSIDIAN = "This plays in Obsidian. A shared page can't carry the audio or video, so it shows a still.";
@@ -41,8 +42,7 @@ export function formatSize(n: number): string {
  * menu with the rarely used links. The content type shows only when it overrode the extension.
  * Returns the end group, where the mode switch goes.
  */
-function header(el: HTMLElement, file: TFile, detected: Detected | undefined, readAs: boolean): HTMLElement {
-	const sections = sectionsOf(file.name);
+function header(el: HTMLElement, file: TFile, sections: string[], detected: Detected | undefined, readAs: boolean): HTMLElement {
 	const ext = file.extension.toLowerCase();
 	el.createSpan({ cls: "unbox-name", text: file.name, attr: { title: file.path } });
 	const kind = sections.length ? sections.map((s) => s.replace(/ Files$/, "")).join(" / ") : "Other";
@@ -373,9 +373,12 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 	const own = kindOf(ext);
 	let kind: Kind = detected?.kind ?? own;
 	if ((own === "model" && canParseModel(ext)) || own === "sheet" || own === "word") kind = own;
+	// .ts is both a video (MPEG transport stream, caught by sniff) and TypeScript: text is code
+	const codeNotVideo = kind === "media" && !detected && looksText(bytes);
+	if (codeNotVideo) kind = "auto";
 	// the content picked another viewer than the extension (a .txt that is a PNG): say so. Containers
 	// (zip, tar, gz) are how many extensions are built, so they're not a surprise.
-	const end = header(head, file, detected, detected !== undefined && kind !== own && kind !== "zip" && kind !== "archive");
+	const end = header(head, file, codeNotVideo ? ["Developer Files"] : sectionsOf(file.name), detected, detected !== undefined && kind !== own && kind !== "zip" && kind !== "archive");
 	root.dataset.unboxKind = kind;
 	if (big && !STREAMED.includes(kind)) {
 		note(body, `The file is ${formatSize(file.stat.size)}. Files over ${formatSize(MAX_READ)} are not read, so only the format details are shown.`);

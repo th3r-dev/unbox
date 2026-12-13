@@ -23,7 +23,7 @@ export const SECTIONS: [string, string][] = [
 	["Encoded Files", "asc bin enc mim uue"],
 	["Compressed Files", "7z cbr deb gz pkg rar rpm tar.gz xapk zip zipx"],
 	["Disk Image Files", "bin dmg img iso mdf rom vcd"],
-	["Developer Files", "appx c class config cpp cs h java kt lua m md pl py sb3 sln swift unity vb vcxproj xcodeproj yml"],
+	["Developer Files", "appx c class config cpp cs go h java kt lua m md pl py rb rs sb3 sln swift unity vb vcxproj xcodeproj yml"],
 	["Backup Files", "abk arc bak tmp"],
 	["Misc Files", "crdownload ics msi nomedia part pkpass srt torrent"],
 ];
@@ -43,7 +43,7 @@ const KINDS: Partial<Record<Kind, string>> = {
 };
 
 const LANG: Record<string, string> = {
-	js: "javascript", ts: "typescript", py: "python", pl: "perl", kt: "kotlin", cs: "csharp", h: "c",
+	js: "javascript", ts: "typescript", py: "python", pl: "perl", kt: "kotlin", cs: "csharp", h: "c", rs: "rust",
 	m: "objectivec", vb: "vbnet", bat: "batch", cmd: "batch", asp: "aspnet", aspx: "aspnet", yml: "yaml",
 	sh: "bash", run: "bash", tex: "latex", reg: "ini", cfg: "ini", set: "ini", unity: "yaml",
 	aae: "xml", config: "xml", vcxproj: "xml", kml: "xml", gpx: "xml", osm: "xml", jsp: "xml", cfm: "xml",

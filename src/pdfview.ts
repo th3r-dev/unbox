@@ -1,4 +1,4 @@
-import { type App, FuzzySuggestModal, Modal, Notice, Setting, type TFile, loadPdfJs } from "obsidian";
+import { type App, FuzzySuggestModal, Modal, Notice, Setting, TFile, loadPdfJs } from "obsidian";
 import { type Ctx, button, dockStatus, group, stamp, toolbar } from "./ctx.ts";
 import { addBlank, addText, isSigned, duplicatePage, insertPdf, movePage, removePage, rotatePage } from "./pdfops.ts";
 
@@ -45,9 +45,11 @@ class TextPrompt extends Modal {
 }
 
 class PdfPicker extends FuzzySuggestModal<TFile> {
-	constructor(app: App, private self: TFile, private done: (f: TFile) => void) { super(app); this.setPlaceholder("Pick a PDF to insert after the selected page"); }
-	getItems(): TFile[] { return this.app.vault.getFiles().filter((f) => f.extension.toLowerCase() === "pdf" && f.path !== this.self.path); }
-	getItemText(f: TFile): string { return f.path; }
+	constructor(app: App, private self: TFile, private done: (f: TFile) => void) { super(app); this.setPlaceholder("Pick a PDF from this folder to insert after the selected page"); }
+	getItems(): TFile[] {
+		return (this.self.parent?.children ?? []).filter((f): f is TFile => f instanceof TFile && f.extension.toLowerCase() === "pdf" && f !== this.self);
+	}
+	getItemText(f: TFile): string { return f.name; }
 	onChooseItem(f: TFile): void { this.done(f); }
 }
 

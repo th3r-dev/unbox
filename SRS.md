@@ -290,3 +290,39 @@ Known limits, not fixed:
   icon until you click them; they then load normally. Obsidian does this for every plugin's tabs.
 - An .ods file written with an empty first row loses that row when read back (SheetJS). Older
   versions had the same behavior.
+
+## 10. 0.7.0: a model that turns, code samples, support links, review findings
+
+Asked for: the 3D preview turns on its own without end; sample files for the languages developers
+use most; GitHub, Sponsor and Report a bug at the bottom of the settings; the Obsidian review's
+recommendations on vault enumeration and clipboard access answered; the download count on the repo.
+
+- FR-40: A 3D model turns slowly on its own for as long as it's open, and the mouse still turns and
+  zooms it. With the system's reduce-motion setting on, it stays still.
+- FR-41: `samples/code/` holds one short program in each of JavaScript, TypeScript, Python, Java, C#,
+  C, Go, Rust, Kotlin, Swift, PHP, Ruby, Shell and SQL, all embedded in `Samples.md` under Developer
+  Files. Go, Ruby and Rust files open in unbox.
+- FR-42: A `.ts` file that is text opens as TypeScript code with the Developer label. A `.ts` that
+  is an MPEG transport stream still opens as video.
+- FR-43: A Support group at the bottom of the settings has GitHub, Sponsor and Report a bug. Each
+  opens its page in the browser when clicked. `manifest.json` names the sponsor page as `fundingUrl`.
+- FR-44: No code in unbox lists the vault's files. **Insert pages from another PDF** lists the PDFs
+  in the open PDF's folder.
+- FR-45: The README badge row shows the Obsidian download count from
+  `obsidianmd/obsidian-releases`'s `community-plugin-stats.json`, as well as the release and CI.
+
+Assumptions:
+
+- Auto-turn has no setting. Dragging takes over at once, and reduce motion turns it off.
+- The PDF picker covers one folder. A PDF elsewhere can be moved next to the open one first.
+- The Word editor's Copy, Cut and Paste menu items keep using the clipboard API. Taking it out would
+  break the menu, so the README says when it runs instead.
+- The settings line counts file types from the format list (219 now) instead of a fixed number,
+  which had fallen behind (it said 210).
+
+Not done: `main.js` is still 13.5 MB, over Obsidian Sync Standard's 5 MB file limit. The Word
+editor alone is 5.9 MB of code, so fitting under 5 MB means dropping features or loading them some
+other way. That choice goes to the owner.
+
+Result (0.7.0): E-34 to E-37 pass on Obsidian 1.15.1, with T-1 to T-24 still passing. Evidence in
+`docs/evidence/0.7.0/`.
