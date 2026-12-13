@@ -330,3 +330,51 @@ editor alone is 5.9 MB of code. The owner chose to keep every feature, so the wa
 
 Result (0.7.0): E-34 to E-39 pass on Obsidian 1.15.1, with T-1 to T-24 still passing. Evidence in
 `docs/evidence/0.7.0/`.
+
+## 11. 0.8.0: CAD drawings (DXF) to view and edit, STL that shades right
+
+Asked for: an STL preview in three.js, written from scratch if no library draws it; CAD files viewed
+and edited with mlightcad, in an editor laid out like unbox's other editors; the CAD editor closed by
+default.
+
+Owner's choices (asked before building): DXF only, so unbox stays MIT (mlightcad reads DWG only through
+libredwg, which is GPL-3.0); text in unbox's own font with nothing downloaded (mlightcad fetches CAD
+fonts from a CDN); and not mlightcad itself, which would take `main.js` from 12.4 MB to about 19 MB,
+but a lighter way.
+
+- FR-48: STL, binary or ASCII, shades by its triangles' own normals. Many exporters write every facet
+  normal as 0 0 0, which drew a flat gray shape.
+- FR-49: A `.dxf` opens as a drawing: lines, polylines with arcs, circles, arcs, ellipses, splines
+  (control points or fit points), points, solids, 3D faces, hatches, text, MTEXT, blocks with their
+  attributes, and dimensions. Layer and AutoCAD colors, ByLayer and ByBlock, are shown, and a mirrored
+  entity is drawn mirrored. Paper-space entities are left out. Types unbox can't draw are counted on
+  the info line.
+- FR-50: Drag pans, the wheel zooms around the pointer, and double-click or F fits. The info line gives
+  the shape count, the drawing's size in its units, and what isn't drawn. Layers can be shown or hidden
+  for the view; a layer that is off in the file stays off.
+- FR-51: A DXF opens in Preview whatever the default-mode setting says. Edit is one click in the header.
+- FR-52: In Edit, the toolbar has the same order as the other editors: Save, undo and redo, the tools
+  (Select, Line, Rectangle, Circle, Text), color and layer, Delete, then the status. Select picks a
+  shape, drags it to move it (Shift keeps the move straight) and deletes it. Double-click edits text.
+  Color and layer apply to the selection and to new shapes.
+- FR-53: A save rewrites only what changed. Every other line of the file comes back byte for byte, in
+  any code page. New entities follow the file's version: R12 gets plain records and a POLYLINE for a
+  rectangle; R2000 and later get a handle from `$HANDSEED`, the model-space owner, and subclass
+  markers. Non-ASCII text is written as `\U+XXXX`.
+- FR-54: A DWG or binary DXF says why it can't be drawn and how to convert it, then shows the file
+  details.
+
+Assumptions:
+
+- Rendering is SVG. It needs no WebGL and no library, keeps strokes 1 px at any zoom, and `main.js`
+  grows by 26 KB instead of about 6 MB.
+- Solid fills go under the linework, so a hatch never hides what's drawn on it.
+- On a dark theme, very dark colors (pure blue) are lightened; on a light theme, very light ones
+  (yellow) are darkened, keeping the hue. The file is not changed.
+- A picked point is rounded to what one screen pixel covers at the current zoom.
+- No snapping, no layer creation, and no editing of dimensions or block contents: they can be deleted,
+  not moved.
+
+Result (0.8.0): E-40 to E-46 pass on Obsidian 1.15.1, and T-25 to T-32 pass with the earlier unit
+tests. Evidence in `docs/evidence/0.8.0/`.
+

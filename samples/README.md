@@ -22,6 +22,7 @@ made in Blender from `source/mushroom.py`.
 | Executable Files | `ffc.bat` | file-format-commons | CC0 |
 | Game Files | `nestest.nes` | christopherpow/nes-test-roms (nestest by kevtris) | freely distributed test ROM |
 | CAD Files | `colored.stl` | mrdoob/three.js `examples/models/stl/binary` | MIT |
+| CAD Files | `floor-plan.dxf` | made here with ezdxf (R2010: layers, blocks, hatch, spline, MTEXT, a dimension) | same as this repo |
 | GIS Files | `gpx-sample.gpx` | tkrajina/gpxpy `test_files/korita-zbevnica.gpx` | Apache-2.0 |
 | Web Files | `ffc.html` | file-format-commons | CC0 |
 | Plugin Files | `link_cleaner.xpi` | addons.mozilla.org, Link Cleaner 1.6 | GPL-3.0 |

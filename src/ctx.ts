@@ -95,3 +95,59 @@ export function button(parent: HTMLElement, icon: string, label: string, onClick
 	b.addEventListener("click", () => { if (!b.disabled) void onClick(); });
 	return b;
 }
+
+/**
+ * A toolbar button that opens a small swatch popover: one grid per row of [name, hex], a custom pick
+ * and None ("", labelled `none`). The bar under the icon shows the last color.
+ */
+export function colorButton(owner: Component, parent: HTMLElement, icon: string, label: string, initial: string, pick: (hex: string) => void, rows: () => [string, string][][], none = "None"): HTMLButtonElement {
+	let current = initial;
+	let pop: HTMLElement | undefined;
+	const input = parent.createEl("input", { cls: "unbox-color-input", type: "color", attr: { tabindex: "-1", "aria-hidden": "true" } });
+	input.value = initial;
+	const swatch = createSpan({ cls: "unbox-color-bar" });
+	const use = (hex: string) => {
+		if (hex) { current = hex; input.value = hex; swatch.setCssProps({ "--unbox-swatch": hex }); }
+		close();
+		pick(hex);
+	};
+	input.addEventListener("change", () => use(input.value));
+	const close = () => { pop?.remove(); pop = undefined; b.setAttribute("aria-expanded", "false"); };
+	const outside = (e: PointerEvent) => { if (pop && !pop.contains(e.target as Node) && !b.contains(e.target as Node)) close(); };
+	const open = () => {
+		pop = activeDocument.body.createDiv({ cls: "unbox-color-pop", attr: { role: "dialog", "aria-label": label } });
+		pop.createDiv({ cls: "unbox-color-title", text: label.replace(/ \(.*$/, "") });
+		const row = (colors: [string, string][]) => {
+			const grid = pop?.createDiv({ cls: "unbox-color-grid" });
+			for (const [name, hex] of colors) {
+				const s = grid?.createEl("button", { cls: "unbox-swatch-button", attr: { type: "button", "aria-label": name, title: name, "aria-pressed": String(hex === current) } });
+				s?.setCssProps({ "--unbox-swatch": hex });
+				s?.addEventListener("click", () => use(hex));
+			}
+		};
+		for (const r of rows()) row(r);
+		const foot = pop.createDiv({ cls: "unbox-color-foot" });
+		const action = (iconName: string, text: string, run: () => void) => {
+			const a = foot.createEl("button", { cls: "unbox-color-action", attr: { type: "button" } });
+			setIcon(a.createSpan({ attr: { "aria-hidden": "true" } }), iconName);
+			a.createSpan({ text });
+			a.addEventListener("click", run);
+		};
+		action("pipette", "Custom", () => { close(); input.click(); });
+		action("ban", none, () => use(""));
+		pop.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); close(); b.focus(); } });
+		const r = b.getBoundingClientRect();
+		const w = activeWindow.innerWidth;
+		pop.setCssProps({ "--unbox-pop-x": `${Math.min(r.left, w - 240)}px`, "--unbox-pop-y": `${r.bottom + 4}px` });
+		b.setAttribute("aria-expanded", "true");
+		(pop.querySelector<HTMLElement>("[aria-pressed=true]") ?? pop.querySelector<HTMLElement>("button"))?.focus();
+	};
+	const b = button(parent, icon, label, () => (pop ? close() : open()));
+	b.setAttribute("aria-haspopup", "dialog");
+	b.addClass("unbox-color-button");
+	b.appendChild(swatch);
+	swatch.setCssProps({ "--unbox-swatch": initial });
+	owner.registerDomEvent(activeDocument, "pointerdown", outside, { capture: true });
+	owner.register(close);
+	return b;
+}

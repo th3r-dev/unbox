@@ -1,38 +1,36 @@
-## 0.7.0
+## 0.8.0
 
-- **3D models turn on their own.** A model turns slowly for as long as it's open, so you see every
-  side without touching it. Drag to turn it yourself and scroll to zoom, as before. If your system
-  is set to reduce motion, it stays still.
-- **TypeScript opens as code.** A `.ts` file used to open in the video player, because `.ts` is
-  also the MPEG transport stream video format. A `.ts` that holds text now opens in the code
-  editor with TypeScript colors. A real `.ts` video still plays as video.
-- **Go, Rust and Ruby.** `.go`, `.rs` and `.rb` files open in unbox with syntax colors.
-- **Code samples.** `samples/code/` has a short program in each of JavaScript, TypeScript,
-  Python, Java, C#, C, Go, Rust, Kotlin, Swift, PHP, Ruby, Shell and SQL. Each counts the words in
-  a sentence, so they're easy to compare.
-- **Support links in settings.** The bottom of the unbox settings has **GitHub**, **Sponsor** and
-  **Report a bug**. The plugin's entry in Obsidian also links to the sponsor page now.
-- **Insert pages from another PDF** lists the PDFs in the same folder as the open one. unbox no
-  longer reads the list of files in your vault.
-- **A smaller main.js.** MP3, AAC/M4A, FLAC, Ogg and Opus are now decoded by Obsidian's own
-  audio engine, which takes 1.1 MB out of `main.js` (13.5 MB to 12.4 MB). For these formats the
-  player shows the channel count without the sample rate, because the browser resamples on decoding.
-- **No false warning on MP3.** With **Open audio files here** on, an MP3, WAV, FLAC, OGG, M4A or
-  Opus file showed "Read as MP3 audio" (or similar) beside its own name. Only files whose content
-  doesn't match their name get that warning now.
-- The settings line counts the file types unbox opens (220, Opus included) instead of showing a fixed number.
-- **Obsidian Sync.** `main.js` is still over the 5 MB that Sync Standard syncs. The README says how
-  to get unbox on every device.
+- **CAD drawings (DXF).** A `.dxf` file opens as the drawing itself: lines, polylines with arcs,
+  circles, ellipses, splines, hatches, text and MTEXT, blocks with their attributes, and dimensions,
+  in the drawing's layer and AutoCAD colors. Drag to pan, scroll to zoom, double-click (or F) to fit.
+  **Layers** under the drawing shows or hides each layer while you look. The info line gives the
+  size in the drawing's units and names anything unbox doesn't draw yet.
+- **Edit a DXF.** Drawings open in Preview. Pick **Edit** to get a toolbar laid out like the other
+  editors: Save, undo and redo, then Select (V), Line (L), Rectangle (R), Circle (C) and Text (T), a
+  color, the layer, and Delete. Drag a shape to move it (Shift keeps it straight), press Delete to
+  remove it, double-click text to change it. Saving rewrites only what you changed, and every other
+  line of the file stays exactly as it was. ezdxf audits the saved file with no errors.
+- **DWG** is AutoCAD's closed format, so unbox says how to save it as DXF instead of showing bytes.
+- **STL shading.** Many STL exporters write every triangle's normal as 0 0 0, which drew the model
+  as a flat gray shape. unbox now works the normals out from the triangles, for binary and ASCII STL.
+- **Readable colors in both themes.** In a drawing, pure blue is lightened on a dark theme and
+  yellow is darkened on a light one. Only the view changes, never the file.
+- **Small.** The drawing view is about 26 KB of code with no new library, and nothing is downloaded:
+  text uses Obsidian's interface font.
+- `samples/floor-plan.dxf` is a small R2010 floor plan with layers, blocks, a hatch, a spline, MTEXT
+  and a dimension, and `Samples.md` embeds it.
 
 ### Evidence
 
-Tested on Obsidian 1.15.1 against `samples/`. E-34 to E-39 in
+Tested on Obsidian 1.15.1 against `samples/`. E-40 to E-46 in
 [TEST_PLAN.md](https://github.com/th3r-dev/unbox/blob/HEAD/TEST_PLAN.md) pass in Obsidian, along with
-the 25 unit tests. Lint has zero warnings, and `npm audit` finds 0 vulnerabilities.
+unit tests T-25 to T-32 and every earlier one: lint 0 warnings, unit tests 35/35, share-note self-test
+7/7, build OK, `npm audit` 0 vulnerabilities. A drawing saved after six edits passes ezdxf's audit with
+0 errors and 0 fixes, and a diff against the original shows only `$HANDSEED` and the new entities.
 
 | | |
 |---|---|
-| ![A 3D mushroom model, first frame](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/01-model-spins-a.png) | ![The same model a moment later, turned](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/02-model-spins-b.png) |
-| ![hello.ts open as TypeScript code with the Developer label](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/03-typescript-as-code.png) | ![hello.rs open as Rust code](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/04-rust-as-code.png) |
-| ![The Support group at the bottom of the settings](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/05-settings-support.png) | ![The PDF picker listing only the PDF in the same folder](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/06-pdf-picker-this-folder.png) |
-| ![The Developer Files section of Samples.md with the code embeds](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/07-samples-developer-section.png) | ![An MP3 decoded by the browser, drawn as a waveform](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.7.0/08-audio-mp3-native-decode.png) |
+| ![A floor plan DXF opened in Preview, with the info line and Layers](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.8.0/01-dxf-preview.png) | ![The same plan with the FURNITURE layer hidden: 12 shapes](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.8.0/02-dxf-layer-hidden.png) |
+| ![Edit mode: a new line selected, made red and moved to the DOORS layer](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.8.0/03-dxf-edit-selected.png) | ![The Circle tool showing a dashed preview before the second click](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.8.0/04-dxf-drawing-circle.png) |
+| ![After adding a rectangle, a circle and Thai text, then delete, undo and redo](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.8.0/05-dxf-edited.png) | ![The drawing embedded in Samples.md, without a toolbar](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.8.0/06-dxf-embed.png) |
+| ![Dark theme: color 7 drawn white, blue lightened](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.8.0/07-dxf-dark.png) | ![An ASCII STL with 0 0 0 normals now shaded by its faces](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.8.0/08-stl-ascii-normals.png) |
