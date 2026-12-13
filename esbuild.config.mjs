@@ -2,7 +2,8 @@ import esbuild from "esbuild";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const prod = process.argv[2] === "production";
-const CODECS = new Set(["wav", "aiff", "mp3", "flac", "vorbis", "opus", "aac", "mp4", "wma", "qoa", "caf"]);
+// MP3, FLAC, Vorbis, Opus and AAC/MP4 decode in the browser (wave.ts); only these need a bundled decoder.
+const CODECS = new Set(["wav", "aiff", "wma", "qoa", "caf"]);
 
 const trimAudio = {
 	name: "trim-audio-codecs",

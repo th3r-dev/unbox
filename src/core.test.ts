@@ -71,6 +71,7 @@ void test("T-2 registration list is single-segment and includes the explicit kin
 	assert.equal(langOf("py"), "python");
 	assert.equal(langOf("rs"), "rust");
 	assert.equal(langOf("ts"), "typescript");
+	assert.ok(["mp3", "wav", "flac", "ogg", "m4a", "opus"].every((e) => kindOf(e) === "media"));
 	assert.ok(exts.includes("rs") && exts.includes("go") && exts.includes("rb"));
 });
 

@@ -138,8 +138,13 @@ version and opens the `dev` → `main` pull request, and merging that PR publish
 
 - Embeds use Obsidian's internal `embedRegistry`, which isn't part of the public API. It is the same
   hook Obsidian's own image and PDF embeds use.
-- `main.js` is about 13.5 MB. The Word editor is 5 MB of it, SheetJS 1.3 MB and ExcelJS 1 MB. Obsidian loads a
+- `main.js` is about 12.4 MB. The Word editor is 5.9 MB of it, SheetJS 1.3 MB and ExcelJS 1 MB. Obsidian loads a
   plugin from one file, so the editors are in it, but each only runs the first time it is used.
+  MP3, AAC, FLAC, Ogg and Opus are decoded by the browser, so only the decoders for WAV, AIFF, WMA,
+  QOA and CAF are bundled.
+- **Obsidian Sync.** Sync Standard skips files over 5 MB, so it doesn't sync unbox's `main.js`
+  between devices. Install unbox on each device from Community plugins, or use Sync Plus, which
+  takes files up to 200 MB.
 - The Word editor is [docx-editor](https://github.com/eigenpal/docx-editor) (Apache-2.0). It uses
   the fonts installed on the computer and fetches none.
 - Spreadsheets use [ExcelJS](https://github.com/exceljs/exceljs) for .xlsx and
@@ -163,8 +168,8 @@ The Obsidian review lists what a plugin's code can reach. This is what unbox doe
 - **Clipboard.** The spreadsheet copies, cuts and pastes through the copy and paste events of the
   keys you press, without reading the clipboard on its own. The Word editor's **Copy**, **Cut** and
   **Paste** menu items read or write the clipboard when you click them. Nothing else touches it.
-- **WebAssembly and base64.** The text shaper used by the Word editor (HarfBuzz) and the audio
-  decoders for MP3, FLAC, Opus, Vorbis, AAC and WMA are WebAssembly, bundled into `main.js` as base64. They
+- **WebAssembly and base64.** The text shaper used by the Word editor (HarfBuzz) and the bundled
+  audio decoders (WMA among them) are WebAssembly, bundled into `main.js` as base64. They
   are part of the npm packages listed in `package-lock.json`. None is downloaded at runtime.
 - **Vault writes.** unbox writes a file only when you edit it, save it, or run one of the commands
   that create a PDF, a spreadsheet or an edited image.

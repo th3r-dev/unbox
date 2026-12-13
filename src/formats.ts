@@ -33,7 +33,7 @@ const KINDS: Partial<Record<Kind, string>> = {
 	html: "html htm xhtml",
 	image: "ico cur ani heic",
 	raster: "tga tif tiff",
-	media: "aif aiff wma 3gp asf avi flv m4v mpg mpeg vob wmv ts",
+	media: "aif aiff wma mp3 wav flac ogg m4a opus 3gp asf avi flv m4v mpg mpeg vob wmv ts",
 	font: "otf ttf woff woff2",
 	model: "3ds dae fbx obj stl ply",
 	geo: "gpx kml osm",

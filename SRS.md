@@ -317,12 +317,16 @@ Assumptions:
 - The PDF picker covers one folder. A PDF elsewhere can be moved next to the open one first.
 - The Word editor's Copy, Cut and Paste menu items keep using the clipboard API. Taking it out would
   break the menu, so the README says when it runs instead.
-- The settings line counts file types from the format list (219 now) instead of a fixed number,
+- The settings line counts file types from the format list (220 now) instead of a fixed number,
   which had fallen behind (it said 210).
 
-Not done: `main.js` is still 13.5 MB, over Obsidian Sync Standard's 5 MB file limit. The Word
-editor alone is 5.9 MB of code, so fitting under 5 MB means dropping features or loading them some
-other way. That choice goes to the owner.
+- FR-46 (owner's choice: keep every feature, trim what's safe): MP3, AAC/M4A, FLAC, Ogg and Opus decode
+  through the browser's `decodeAudioData`; the bundled decoders stay for WAV, AIFF, WMA, QOA and CAF and
+  for anything the browser refuses. The README tells Sync Standard users how to get unbox on each device.
+- FR-47: An audio file in a format Obsidian plays itself shows no "Read as" warning.
 
-Result (0.7.0): E-34 to E-37 pass on Obsidian 1.15.1, with T-1 to T-24 still passing. Evidence in
+Still open: `main.js` is 12.4 MB, over Obsidian Sync Standard's 5 MB file limit. The Word
+editor alone is 5.9 MB of code. The owner chose to keep every feature, so the warning stays.
+
+Result (0.7.0): E-34 to E-39 pass on Obsidian 1.15.1, with T-1 to T-24 still passing. Evidence in
 `docs/evidence/0.7.0/`.
