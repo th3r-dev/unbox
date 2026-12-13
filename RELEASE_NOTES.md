@@ -28,6 +28,10 @@ unit tests T-25 to T-32 and every earlier one: lint 0 warnings, unit tests 35/35
 7/7, build OK, `npm audit` 0 vulnerabilities. A drawing saved after six edits passes ezdxf's audit with
 0 errors and 0 fixes, and a diff against the original shows only `$HANDSEED` and the new entities.
 
+SonarCloud: the first run on #47 found 42 issues, mostly functions over its complexity limit. After the
+split, the quality gate passes with 0 open issues, A ratings and 0% duplication, and every check above
+was run again with the same results.
+
 | | |
 |---|---|
 | ![A floor plan DXF opened in Preview, with the info line and Layers](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.8.0/01-dxf-preview.png) | ![The same plan with the FURNITURE layer hidden: 12 shapes](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.8.0/02-dxf-layer-hidden.png) |
