@@ -1,11 +1,8 @@
-## 0.5.1
+## 0.5.2
 
-Fixes from the Obsidian community review. Nothing changes in how unbox looks or works.
-
-- **No script elements.** The bundled React could add `<script>` tags to load code at runtime. unbox
-  never used that, and the build now removes it. The build also fails if `main.js` would ever create a
-  `<script>` element again.
-- **Simpler CSS.** The toolbar dividers no longer use `:has`, and hiding live previews on Share Note
-  pages no longer needs `!important`.
-- **Obsidian helpers.** Still images for videos and fonts are drawn on canvases made with Obsidian's
-  `createEl`.
+- **3D models stay offline.** An FBX, DAE or 3DS file can point to textures by URL or path. unbox
+  used to let three.js load those, so a model could make a network request when you opened it. Now
+  only textures inside the file load, and the rest show as blank.
+- **Privacy and permissions** in the README says what unbox does with the network, the vault file
+  list, the clipboard and the bundled WebAssembly.
+- **CONTRIBUTING.md** says how to report a format and send a change.

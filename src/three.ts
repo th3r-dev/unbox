@@ -19,13 +19,23 @@ function meshOf(geometry: THREE.BufferGeometry): THREE.Object3D {
 	return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: vertexColors ? 0xffffff : 0x9aa5b1, vertexColors, roughness: 0.6 }));
 }
 
+const IN_MEMORY = /^(blob|data):/i;
+const EMPTY_IMAGE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+export function offlineUrl(url: string): string {
+	return IN_MEMORY.test(url) ? url : EMPTY_IMAGE;
+}
+
+const offline = new THREE.LoadingManager();
+offline.setURLModifier(offlineUrl);
+
 const PARSERS: Record<string, (b: Uint8Array) => THREE.Object3D> = {
-	obj: (b) => new OBJLoader().parse(text(b)),
-	stl: (b) => meshOf(new STLLoader().parse(buffer(b))),
-	ply: (b) => meshOf(new PLYLoader().parse(buffer(b))),
-	fbx: (b) => new FBXLoader().parse(buffer(b), ""),
-	dae: (b) => new ColladaLoader().parse(text(b), "")?.scene ?? new THREE.Group(),
-	"3ds": (b) => new TDSLoader().parse(buffer(b), ""),
+	obj: (b) => new OBJLoader(offline).parse(text(b)),
+	stl: (b) => meshOf(new STLLoader(offline).parse(buffer(b))),
+	ply: (b) => meshOf(new PLYLoader(offline).parse(buffer(b))),
+	fbx: (b) => new FBXLoader(offline).parse(buffer(b), ""),
+	dae: (b) => new ColladaLoader(offline).parse(text(b), "")?.scene ?? new THREE.Group(),
+	"3ds": (b) => new TDSLoader(offline).parse(buffer(b), ""),
 };
 
 export function canParseModel(ext: string): boolean {
