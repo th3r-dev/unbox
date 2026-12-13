@@ -311,8 +311,8 @@ export async function showSheet(c: Ctx): Promise<void> {
 		const fmtButtons = [
 			button(fmt, "bold", `Bold (Ctrl/Cmd+B)${why}`, () => format({ bold: !grid.view(s, anchor[0], anchor[1]).style?.bold })),
 			button(fmt, "italic", `Italic (Ctrl/Cmd+I)${why}`, () => format({ italic: !grid.view(s, anchor[0], anchor[1]).style?.italic })),
-			colorButton(c.owner, fmt, "baseline", `Text color${why}`, "#d14343", (color) => format({ color }), swatchRows),
-			colorButton(c.owner, fmt, "paint-bucket", `Fill color${why}`, "#ffeeb3", (fill) => format({ fill }), swatchRows),
+			colorButton(c.owner, fmt, { icon: "baseline", label: `Text color${why}`, initial: "#d14343", pick: (color) => format({ color }), rows: swatchRows }),
+			colorButton(c.owner, fmt, { icon: "paint-bucket", label: `Fill color${why}`, initial: "#ffeeb3", pick: (fill) => format({ fill }), rows: swatchRows }),
 			button(fmt, "remove-formatting", `Clear formatting${why}`, () => format(null)),
 		];
 		if (!grid.styled) for (const b of fmtButtons) b.disabled = true;

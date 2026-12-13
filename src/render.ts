@@ -378,6 +378,16 @@ function viewerChoice(file: TFile, ext: string, bytes: Uint8Array, detected: Det
 	return { kind: found, sections: sectionsOf(file.name), readAs: detected !== undefined && found !== own && found !== "zip" && found !== "archive" };
 }
 
+/** The mode a file opens in: the one last picked for it, else the default; a drawing's editor stays closed until Edit is picked. */
+async function saveFile(app: App, file: TFile, data: string | Uint8Array): Promise<void> {
+	if (typeof data === "string") await app.vault.modify(file, data);
+	else await app.vault.modifyBinary(file, data.slice().buffer);
+}
+
+function openMode(path: string, kind: Kind): Mode {
+	return modes.get(path) ?? (kind === "cad" ? "preview" : settings.defaultMode);
+}
+
 export async function render(app: App, file: TFile, el: HTMLElement, owner: Component, embed: boolean, redraw?: () => void): Promise<Ctx | undefined> {
 	el.empty();
 	const root = embed ? el.createDiv() : el;
@@ -399,18 +409,14 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 		return undefined;
 	}
 	const canEdit = (!embed || settings.editInEmbeds) && editable(kind, ext, bytes);
-	// a drawing opens to look at: its editor stays closed until Edit is picked
-	const mode: Mode = canEdit ? (modes.get(file.path) ?? (kind === "cad" ? "preview" : settings.defaultMode)) : "preview";
+	const mode: Mode = canEdit ? openMode(file.path, kind) : "preview";
 	const statusEl = createSpan({ cls: "unbox-status", attr: { "aria-live": "polite" } });
 	end.prepend(statusEl);
 	if (canEdit && redraw) modeSwitch(end, mode, (m) => { modes.set(file.path, m); redraw(); });
 	const c: Ctx = {
 		app, file, ext, bytes, body, owner, detected, embed,
 		edit: mode === "edit",
-		save: async (data) => {
-			if (typeof data === "string") await app.vault.modify(file, data);
-			else await app.vault.modifyBinary(file, data.slice().buffer);
-		},
+		save: (data) => saveFile(app, file, data),
 		statusEl,
 		status: (state, text) => showStatus(statusEl, state, text),
 	};

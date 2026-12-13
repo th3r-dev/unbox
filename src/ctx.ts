@@ -100,7 +100,17 @@ export function button(parent: HTMLElement, icon: string, label: string, onClick
  * A toolbar button that opens a small swatch popover: one grid per row of [name, hex], a custom pick
  * and None ("", labelled `none`). The bar under the icon shows the last color.
  */
-export function colorButton(owner: Component, parent: HTMLElement, icon: string, label: string, initial: string, pick: (hex: string) => void, rows: () => [string, string][][], none = "None"): HTMLButtonElement {
+export interface ColorButtonOptions {
+	icon: string;
+	label: string;
+	initial: string;
+	pick: (hex: string) => void;
+	rows: () => [string, string][][];
+	none?: string;
+}
+
+export function colorButton(owner: Component, parent: HTMLElement, o: ColorButtonOptions): HTMLButtonElement {
+	const { icon, label, initial, pick, rows, none = "None" } = o;
 	let current = initial;
 	let pop: HTMLElement | undefined;
 	const input = parent.createEl("input", { cls: "unbox-color-input", type: "color", attr: { tabindex: "-1", "aria-hidden": "true" } });

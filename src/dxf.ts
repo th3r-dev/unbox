@@ -28,13 +28,13 @@ export interface Dxf {
 
 export function bytesToRaw(b: Uint8Array): string {
 	let s = "";
-	for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+	for (let i = 0; i < b.length; i += 0x8000) s += String.fromCodePoint(...b.subarray(i, i + 0x8000));
 	return s;
 }
 
 export function rawToBytes(s: string): Uint8Array {
 	const b = new Uint8Array(s.length);
-	for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 0xff;
+	for (let i = 0; i < s.length; i++) b[i] = (s.codePointAt(i) ?? 0) & 0xff;
 	return b;
 }
 
@@ -71,46 +71,61 @@ export const num = (r: Rec, code: number, fallback = 0): number => {
 export const str = (r: Rec, code: number): string | undefined => r.pairs.find((q) => q[0] === code)?.[1].trim();
 const nums = (r: Rec, code: number): number[] => r.pairs.filter((q) => q[0] === code).map((q) => Number(q[1]));
 
-function build(lines: string[], eol: string, tail: boolean): Dxf {
+/** Records: each group code 0 starts one, and the pairs up to the next 0 belong to it. */
+function records(lines: string[]): Rec[] {
 	const recs: Rec[] = [];
-	let cur: Rec | undefined;
 	for (let p = 0; p * 2 + 1 < lines.length; p++) {
 		const code = Number.parseInt(lines[p * 2], 10);
 		if (Number.isNaN(code)) throw new Error(`line ${p * 2 + 1} is not a DXF group code`);
 		const value = lines[p * 2 + 1];
-		if (code === 0) recs.push((cur = { type: value.trim(), at: p, pairs: [] }));
-		else cur?.pairs.push([code, value]);
+		if (code === 0) recs.push({ type: value.trim(), at: p, pairs: [] });
+		else recs.at(-1)?.pairs.push([code, value]);
 	}
 	if (!recs.some((r) => r.type === "SECTION")) throw new Error("no DXF sections found");
+	return recs;
+}
 
-	const d: Dxf = { lines, eol, tail, version: "", utf8: false, layers: new Map(), blocks: new Map(), ents: [], entitiesEnd: -1, header: new Map() };
-	let section = "";
-	let block: Block | undefined;
-	let blockRecs: Rec[] = [];
-	const entRecs: Rec[] = [];
+/** Records by the section they sit in; SECTION and ENDSEC themselves are in none. */
+function sections(d: Dxf, recs: Rec[]): Map<string, Rec[]> {
+	const out = new Map<string, Rec[]>();
+	let section: Rec[] | undefined;
+	let name = "";
 	for (const r of recs) {
 		if (r.type === "SECTION") {
-			section = str(r, 2) ?? "";
-			if (section === "HEADER") readHeader(d, r);
-			continue;
-		}
-		if (r.type === "ENDSEC") {
-			if (section === "ENTITIES") d.entitiesEnd = r.at;
-			section = "";
-			continue;
-		}
-		if (section === "TABLES") readTable(d, r);
-		else if (section === "BLOCKS") {
-			if (r.type === "BLOCK") {
-				block = { name: str(r, 2) ?? "", base: [num(r, 10), num(r, 20)], ents: [] };
-				blockRecs = [];
-			} else if (r.type === "ENDBLK") {
-				if (block) { block.ents = group(blockRecs); d.blocks.set(block.name, block); }
-				block = undefined;
-			} else blockRecs.push(r);
-		} else if (section === "ENTITIES") entRecs.push(r);
+			name = str(r, 2) ?? "";
+			if (name === "HEADER") readHeader(d, r);
+			section = out.get(name) ?? [];
+			out.set(name, section);
+		} else if (r.type === "ENDSEC") {
+			if (name === "ENTITIES") d.entitiesEnd = r.at;
+			section = undefined;
+		} else section?.push(r);
 	}
-	d.ents = group(entRecs);
+	return out;
+}
+
+function readBlocks(d: Dxf, recs: Rec[]): void {
+	let block: Block | undefined;
+	let inside: Rec[] = [];
+	for (const r of recs) {
+		if (r.type === "BLOCK") {
+			block = { name: str(r, 2) ?? "", base: [num(r, 10), num(r, 20)], ents: [] };
+			inside = [];
+		} else if (r.type !== "ENDBLK") inside.push(r);
+		else if (block) {
+			block.ents = group(inside);
+			d.blocks.set(block.name, block);
+			block = undefined;
+		}
+	}
+}
+
+function build(lines: string[], eol: string, tail: boolean): Dxf {
+	const d: Dxf = { lines, eol, tail, version: "", utf8: false, layers: new Map(), blocks: new Map(), ents: [], entitiesEnd: -1, header: new Map() };
+	const bySection = sections(d, records(lines));
+	for (const r of bySection.get("TABLES") ?? []) readTable(d, r);
+	readBlocks(d, bySection.get("BLOCKS") ?? []);
+	d.ents = group(bySection.get("ENTITIES") ?? []);
 	d.utf8 = d.version >= "AC1021" || validUtf8(lines);
 	return d;
 }
@@ -308,8 +323,9 @@ export function splinePoints(degree: number, knots: number[], ctrl: [number, num
 const pairsXY = (r: Rec, xCode: number): [number, number][] => {
 	const out: [number, number][] = [];
 	for (const [code, v] of r.pairs) {
+		const last = out.at(-1);
 		if (code === xCode) out.push([Number(v), 0]);
-		else if (code === xCode + 10 && out.length) out[out.length - 1][1] = Number(v);
+		else if (code === xCode + 10 && last) last[1] = Number(v);
 	}
 	return out;
 };
@@ -330,16 +346,16 @@ export function smoothPath(pts: [number, number][], closed: boolean): string {
 
 /** MTEXT and TEXT strings as plain text: \U+ escapes, %% codes, and MTEXT's inline formatting removed. */
 export function plainText(s: string, mtext: boolean): string {
-	let t = s.replace(/\\U\+([0-9a-f]{4})/gi, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16)))
-		.replace(/%%[dD]/g, "°").replace(/%%[pP]/g, "±").replace(/%%[cC]/g, "⌀").replace(/%%[uUoOkK]/g, "").replace(/%%%/g, "%");
+	let t = s.replace(/\\U\+([0-9a-f]{4})/gi, (_, h: string) => String.fromCodePoint(Number.parseInt(h, 16)))
+		.replace(/%%[dD]/g, "°").replace(/%%[pP]/g, "±").replace(/%%[cC]/g, "⌀").replace(/%%[uUoOkK]/g, "").replaceAll("%%%", "%");
 	if (!mtext) return t;
-	t = t.replace(/\\\\/g, "\uE002").replace(/\\\{/g, "\uE000").replace(/\\\}/g, "\uE001")
-		.replace(/\\[Pp]/g, "\n").replace(/\\~/g, " ")
-		.replace(/\\S([^;]*?)[\^#/]([^;]*?);/g, "$1/$2")
+	t = t.replaceAll(String.raw`\\`, "\uE002").replaceAll(String.raw`\{`, "\uE000").replaceAll(String.raw`\}`, "\uE001")
+		.replace(/\\[Pp]/g, "\n").replaceAll(String.raw`\~`, " ")
+		.replace(/\\S([^;^#/]*)[\^#/]([^;]*);/g, "$1/$2")
 		.replace(/\\[fFcCHhTtQqWwAap][^;]*;/g, "")
 		.replace(/\\[LlOoKkNX]/g, "")
 		.replace(/[{}]/g, "");
-	return t.replace(/\uE000/g, "{").replace(/\uE001/g, "}").replace(/\uE002/g, "\\");
+	return t.replaceAll("\uE000", "{").replaceAll("\uE001", "}").replaceAll("\uE002", "\\");
 }
 
 export function displayText(d: Dxf, raw: string): string {
@@ -374,124 +390,161 @@ function mtextShape(d: Dxf, r: Rec): Shape {
 	};
 }
 
-function hatchPath(r: Rec): string {
-	let i = r.pairs.findIndex((q) => q[0] === 91);
-	if (i < 0) return "";
-	const next = (code: number): number => {
-		while (i < r.pairs.length && r.pairs[i][0] !== code) i++;
-		return i < r.pairs.length ? Number(r.pairs[i++][1]) : 0;
-	};
-	const sample = (cx: number, cy: number, rx: number, ry: number, rot: number, a0: number, a1: number, ccw: boolean): [number, number][] => {
-		const pts: [number, number][] = [];
-		let span = ccw ? a1 - a0 : a0 - a1;
-		span = ((span % 360) + 360) % 360 || 360;
-		const c = Math.cos(rot), s = Math.sin(rot);
-		for (let k = 0; k <= 32; k++) {
-			const t = ((a0 + (ccw ? 1 : -1) * (span * k) / 32) * Math.PI) / 180;
-			const ex = rx * Math.cos(t), ey = ry * Math.sin(t);
-			pts.push([cx + ex * c - ey * s, cy + ex * s + ey * c]);
-		}
-		return pts;
-	};
-	let d = "";
-	const loops = next(91);
-	for (let l = 0; l < loops; l++) {
-		const flags = next(92);
-		if (flags & 2) {
-			const bulges = next(72);
-			const closed = next(73);
-			const n = next(93);
-			const pts: Vertex[] = [];
-			for (let k = 0; k < n; k++) pts.push({ x: next(10), y: next(20), b: bulges ? next(42) : 0 });
-			d += polyPath(pts, closed !== 0 || n > 2);
-			continue;
-		}
-		const edges = next(93);
-		const pts: [number, number][] = [];
-		for (let k = 0; k < edges; k++) {
-			const type = next(72);
-			if (type === 1) pts.push([next(10), next(20)], [next(11), next(21)]);
-			else if (type === 2) {
-				const [cx, cy, rr, a0, a1, ccw] = [next(10), next(20), next(40), next(50), next(51), next(73)];
-				pts.push(...(ccw ? sample(cx, cy, rr, rr, 0, a0, a1, true) : sample(cx, cy, rr, rr, 0, -a0, -a1, false)));
-			} else if (type === 3) {
-				const [cx, cy, mx, my, ratio, a0, a1, ccw] = [next(10), next(20), next(11), next(21), next(40), next(50), next(51), next(73)];
-				const a = Math.hypot(mx, my);
-				pts.push(...(ccw ? sample(cx, cy, a, a * ratio, Math.atan2(my, mx), a0, a1, true) : sample(cx, cy, a, a * ratio, Math.atan2(my, mx), -a0, -a1, false)));
-			} else if (type === 4) {
-				const degree = next(94);
-				const rational = next(73);
-				next(74);
-				const [nk, nc] = [next(95), next(96)];
-				const knots = Array.from({ length: nk }, () => next(40));
-				const ctrl: [number, number][] = [];
-				const w: number[] = [];
-				for (let c = 0; c < nc; c++) { ctrl.push([next(10), next(20)]); if (rational) w.push(next(42)); }
-				pts.push(...splinePoints(degree, knots, ctrl, w));
-			}
-		}
-		if (pts.length) d += line(pts, true);
+/** Reads a HATCH's boundary pairs in order: each read moves past the next pair with that code. */
+class PairReader {
+	private readonly r: Rec;
+	private i: number;
+	constructor(r: Rec, from: number) {
+		this.r = r;
+		this.i = from;
 	}
-	return d;
+	next(code: number): number {
+		const { pairs } = this.r;
+		while (this.i < pairs.length && pairs[this.i][0] !== code) this.i++;
+		return this.i < pairs.length ? Number(pairs[this.i++][1]) : 0;
+	}
 }
+
+type Arc = { cx: number; cy: number; rx: number; ry: number; rot: number; a0: number; a1: number; ccw: boolean };
+
+/** Points along an elliptical arc; a clockwise edge's angles run the other way. */
+function sampleArc(a: Arc): [number, number][] {
+	const [a0, a1] = a.ccw ? [a.a0, a.a1] : [-a.a0, -a.a1];
+	const dir = a.ccw ? 1 : -1;
+	const span = ((((a1 - a0) * dir) % 360) + 360) % 360 || 360;
+	const c = Math.cos(a.rot), s = Math.sin(a.rot);
+	return Array.from({ length: 33 }, (_, k): [number, number] => {
+		const t = ((a0 + (dir * span * k) / 32) * Math.PI) / 180;
+		const ex = a.rx * Math.cos(t), ey = a.ry * Math.sin(t);
+		return [a.cx + ex * c - ey * s, a.cy + ex * s + ey * c];
+	});
+}
+
+function hatchSpline(rd: PairReader): [number, number][] {
+	const degree = rd.next(94);
+	const rational = rd.next(73);
+	rd.next(74);
+	const [nk, nc] = [rd.next(95), rd.next(96)];
+	const knots = Array.from({ length: nk }, () => rd.next(40));
+	const ctrl: [number, number][] = [];
+	const w: number[] = [];
+	for (let k = 0; k < nc; k++) {
+		ctrl.push([rd.next(10), rd.next(20)]);
+		if (rational) w.push(rd.next(42));
+	}
+	return splinePoints(degree, knots, ctrl, w);
+}
+
+/** One edge of an edge-defined boundary loop: 1 line, 2 circular arc, 3 elliptical arc, 4 spline. */
+function hatchEdge(rd: PairReader): [number, number][] {
+	const type = rd.next(72);
+	if (type === 1) return [[rd.next(10), rd.next(20)], [rd.next(11), rd.next(21)]];
+	if (type === 2) {
+		const [cx, cy, r, a0, a1, ccw] = [rd.next(10), rd.next(20), rd.next(40), rd.next(50), rd.next(51), rd.next(73)];
+		return sampleArc({ cx, cy, rx: r, ry: r, rot: 0, a0, a1, ccw: ccw !== 0 });
+	}
+	if (type === 3) {
+		const [cx, cy, mx, my, ratio, a0, a1, ccw] = [rd.next(10), rd.next(20), rd.next(11), rd.next(21), rd.next(40), rd.next(50), rd.next(51), rd.next(73)];
+		const a = Math.hypot(mx, my);
+		return sampleArc({ cx, cy, rx: a, ry: a * ratio, rot: Math.atan2(my, mx), a0, a1, ccw: ccw !== 0 });
+	}
+	return type === 4 ? hatchSpline(rd) : [];
+}
+
+function hatchLoop(rd: PairReader): string {
+	if (rd.next(92) & 2) {
+		const bulges = rd.next(72);
+		const closed = rd.next(73);
+		const n = rd.next(93);
+		const pts = Array.from({ length: n }, (): Vertex => ({ x: rd.next(10), y: rd.next(20), b: bulges ? rd.next(42) : 0 }));
+		return polyPath(pts, closed !== 0 || n > 2);
+	}
+	const edges = rd.next(93);
+	const pts = Array.from({ length: edges }, () => hatchEdge(rd)).flat();
+	return pts.length ? line(pts, true) : "";
+}
+
+function hatchPath(r: Rec): string {
+	const from = r.pairs.findIndex((q) => q[0] === 91);
+	if (from < 0) return "";
+	const rd = new PairReader(r, from);
+	const loops = rd.next(91);
+	return Array.from({ length: loops }, () => hatchLoop(rd)).join("");
+}
+
+type PathShape = Extract<Shape, { kind: "path" }>;
+const pathOf = (e: Ent, d: string, extra: Partial<PathShape> = {}): Shape[] => (d ? [{ kind: "path", d, mirror: mirrored(e), ...extra }] : []);
+const at = (e: Ent, x: number): [number, number] => [num(e, x), num(e, x + 10)];
+/** A SOLID's fourth corner: missing means a triangle, so it repeats the third. */
+const fourth = (e: Ent): [number, number] => [num(e, 13, num(e, 12)), num(e, 23, num(e, 22))];
+
+function lwPoints(e: Ent): Vertex[] {
+	const pts: Vertex[] = [];
+	for (const [code, v] of e.pairs) {
+		const last = pts.at(-1);
+		if (code === 10) pts.push({ x: Number(v), y: 0, b: 0 });
+		else if (code === 20 && last) last.y = Number(v);
+		else if (code === 42 && last) last.b = Number(v);
+	}
+	return pts;
+}
+
+function polylineShapes(e: Ent): Shape[] | undefined {
+	if (num(e, 70) & (16 | 64)) return undefined;
+	const pts = e.subs.filter((s) => s.type === "VERTEX" && !(num(s, 70) & 16)).map((s) => ({ x: num(s, 10), y: num(s, 20), b: num(s, 42) }));
+	return pathOf(e, polyPath(pts, (num(e, 70) & 1) === 1));
+}
+
+function splineShapes(e: Ent): Shape[] {
+	const ctrl = pairsXY(e, 10);
+	const closed = (num(e, 70) & 1) === 1;
+	return pathOf(e, ctrl.length ? line(splinePoints(num(e, 71, 3), nums(e, 40), ctrl, nums(e, 41)), closed) : smoothPath(pairsXY(e, 11), closed));
+}
+
+const solidShapes = (e: Ent): Shape[] => pathOf(e, line([at(e, 10), at(e, 11), fourth(e), at(e, 12)], true), { fill: "solid" });
+
+/** An INSERT draws its block once per cell of its grid (capped at 400), then its visible ATTRIBs. */
+function insertShapes(d: Dxf, e: Ent): Shape[] {
+	const name = str(e, 2) ?? "";
+	const [cols, rows] = [Math.max(1, num(e, 70, 1)), Math.max(1, num(e, 71, 1))];
+	const rot = num(e, 50);
+	const [cs, rs] = [num(e, 44), num(e, 45)];
+	const c = Math.cos((rot * Math.PI) / 180), s = Math.sin((rot * Math.PI) / 180);
+	const cells = Array.from({ length: Math.min(cols * rows, 400) }, (_, i): Shape => {
+		const [ox, oy] = [(i % cols) * cs, Math.floor(i / cols) * rs];
+		return { kind: "block", name, x: num(e, 10) + ox * c - oy * s, y: num(e, 20) + ox * s + oy * c, rot, sx: num(e, 41, 1), sy: num(e, 42, 1), mirror: mirrored(e) };
+	});
+	const attribs = e.subs.filter((a) => a.type === "ATTRIB").map((a) => textShape(d, a, 74)).filter((t): t is Shape => t !== undefined);
+	return [...cells, ...attribs];
+}
+
+/** XLINE and RAY are endless and stay out; types missing here aren't drawn either. */
+const DRAWERS = new Map<string, (d: Dxf, e: Ent) => Shape[] | undefined>(Object.entries({
+	LINE: (_, e) => pathOf(e, line([at(e, 10), at(e, 11)])),
+	POINT: (_, e) => pathOf(e, `M${xy(...at(e, 10))}h0`, { point: true }),
+	CIRCLE: (_, e) => pathOf(e, circlePath(num(e, 10), num(e, 20), num(e, 40))),
+	ARC: (_, e) => pathOf(e, arcPath(num(e, 10), num(e, 20), num(e, 40), num(e, 50), num(e, 51))),
+	ELLIPSE: (_, e) => pathOf(e, ellipsePath(num(e, 10), num(e, 20), num(e, 11), num(e, 21), num(e, 40, 1), num(e, 41), num(e, 42, 2 * Math.PI))),
+	LWPOLYLINE: (_, e) => pathOf(e, polyPath(lwPoints(e), (num(e, 70) & 1) === 1)),
+	POLYLINE: (_, e) => polylineShapes(e),
+	LEADER: (_, e) => pathOf(e, line(pairsXY(e, 10))),
+	SPLINE: (_, e) => splineShapes(e),
+	SOLID: (_, e) => solidShapes(e),
+	TRACE: (_, e) => solidShapes(e),
+	"3DFACE": (_, e) => pathOf(e, line([at(e, 10), at(e, 11), at(e, 12), at(e, 13)], true)),
+	HATCH: (_, e) => pathOf(e, hatchPath(e), { fill: num(e, 70) === 1 ? "solid" : "pattern" }),
+	TEXT: (d, e) => [textShape(d, e, 73)].filter((t): t is Shape => t !== undefined),
+	MTEXT: (d, e) => [mtextShape(d, e)],
+	INSERT: insertShapes,
+	DIMENSION: (_, e) => {
+		const name = str(e, 2);
+		return name ? [{ kind: "block", name, x: 0, y: 0, rot: 0, sx: 1, sy: 1 }] : [];
+	},
+} satisfies Record<string, (d: Dxf, e: Ent) => Shape[] | undefined>));
 
 /** What an entity draws, in drawing units; INSERT and DIMENSION draw a block. Undefined: not drawn here. */
 export function shapesOf(d: Dxf, e: Ent): Shape[] | undefined {
-	const m = mirrored(e);
-	const path = (p: string, extra: Partial<Extract<Shape, { kind: "path" }>> = {}): Shape[] => (p ? [{ kind: "path", d: p, mirror: m, ...extra }] : []);
-	switch (e.type) {
-		case "LINE": return path(line([[num(e, 10), num(e, 20)], [num(e, 11), num(e, 21)]]));
-		case "XLINE": case "RAY": return undefined;
-		case "POINT": return path(`M${xy(num(e, 10), num(e, 20))}h0`, { point: true });
-		case "CIRCLE": return path(circlePath(num(e, 10), num(e, 20), num(e, 40)));
-		case "ARC": return path(arcPath(num(e, 10), num(e, 20), num(e, 40), num(e, 50), num(e, 51)));
-		case "ELLIPSE": return path(ellipsePath(num(e, 10), num(e, 20), num(e, 11), num(e, 21), num(e, 40, 1), num(e, 41), num(e, 42, 2 * Math.PI)));
-		case "LWPOLYLINE": {
-			const pts: Vertex[] = [];
-			for (const [code, v] of e.pairs) {
-				if (code === 10) pts.push({ x: Number(v), y: 0, b: 0 });
-				else if (code === 20 && pts.length) pts[pts.length - 1].y = Number(v);
-				else if (code === 42 && pts.length) pts[pts.length - 1].b = Number(v);
-			}
-			return path(polyPath(pts, (num(e, 70) & 1) === 1));
-		}
-		case "POLYLINE": {
-			if (num(e, 70) & (16 | 64)) return undefined;
-			const pts = e.subs.filter((s) => s.type === "VERTEX" && !(num(s, 70) & 16)).map((s) => ({ x: num(s, 10), y: num(s, 20), b: num(s, 42) }));
-			return path(polyPath(pts, (num(e, 70) & 1) === 1));
-		}
-		case "LEADER": return path(line(pairsXY(e, 10)));
-		case "SPLINE": {
-			const ctrl = pairsXY(e, 10);
-			const fit = pairsXY(e, 11);
-			const closed = (num(e, 70) & 1) === 1;
-			return path(ctrl.length ? line(splinePoints(num(e, 71, 3), nums(e, 40), ctrl, nums(e, 41)), closed) : smoothPath(fit, closed));
-		}
-		case "SOLID": case "TRACE": {
-			const pts: [number, number][] = [[num(e, 10), num(e, 20)], [num(e, 11), num(e, 21)], [num(e, 13, num(e, 12)), num(e, 23, num(e, 22))], [num(e, 12), num(e, 22)]];
-			return path(line(pts, true), { fill: "solid" });
-		}
-		case "3DFACE": return path(line([[num(e, 10), num(e, 20)], [num(e, 11), num(e, 21)], [num(e, 12), num(e, 22)], [num(e, 13), num(e, 23)]], true));
-		case "HATCH": return path(hatchPath(e), { fill: num(e, 70) === 1 ? "solid" : "pattern" });
-		case "TEXT": { const t = textShape(d, e, 73); return t ? [t] : []; }
-		case "MTEXT": return [mtextShape(d, e)];
-		case "INSERT": {
-			const out: Shape[] = [];
-			const name = str(e, 2) ?? "";
-			const [cols, rows] = [Math.max(1, num(e, 70, 1)), Math.max(1, num(e, 71, 1))];
-			const rot = num(e, 50);
-			const [cs, rs] = [num(e, 44), num(e, 45)];
-			const c = Math.cos((rot * Math.PI) / 180), s = Math.sin((rot * Math.PI) / 180);
-			for (let i = 0; i < Math.min(cols * rows, 400); i++) {
-				const [ox, oy] = [(i % cols) * cs, Math.floor(i / cols) * rs];
-				out.push({ kind: "block", name, x: num(e, 10) + ox * c - oy * s, y: num(e, 20) + ox * s + oy * c, rot, sx: num(e, 41, 1), sy: num(e, 42, 1), mirror: m });
-			}
-			for (const a of e.subs) { const t = a.type === "ATTRIB" ? textShape(d, a, 74) : undefined; if (t) out.push(t); }
-			return out;
-		}
-		case "DIMENSION": { const name = str(e, 2); return name ? [{ kind: "block", name, x: 0, y: 0, rot: 0, sx: 1, sy: 1 }] : []; }
-		default: return undefined;
-	}
+	return DRAWERS.get(e.type)?.(d, e);
 }
 
 /** Paper-space entities belong to a layout sheet, not the drawing. */
@@ -519,7 +572,9 @@ export function moveEnt(d: Dxf, i: number, dx: number, dy: number): Dxf {
 		const from = r.type === "HATCH" ? r.pairs.findIndex((q) => q[0] === 91) : 0;
 		r.pairs.forEach(([code, v], k) => {
 			if (k < from) return;
-			const delta = codes.includes(code) ? dx * flip : codes.includes(code - 10) ? dy : undefined;
+			let delta: number | undefined;
+			if (codes.includes(code)) delta = dx * flip;
+			else if (codes.includes(code - 10)) delta = dy;
 			if (delta !== undefined) lines[(r.at + 1 + k) * 2 + 1] = fmt(Number(v) + delta);
 		});
 	}
@@ -564,9 +619,8 @@ export function setLayer(d: Dxf, i: number, layer: string): Dxf {
 
 /** Non-ASCII as \U+XXXX, which every DXF version reads in any code page; MTEXT also escapes its own syntax. */
 export function encodeText(s: string, mtext: boolean): string {
-	let t = mtext ? s.replace(/\\/g, "\\\\").replace(/[{}]/g, (c) => `\\${c}`).replace(/\r?\n/g, "\\P") : s.replace(/\r?\n/g, " ");
-	t = t.replace(/[^\x20-\x7e]/g, (c) => `\\U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
-	return t;
+	const t = mtext ? s.replaceAll("\\", String.raw`\\`).replace(/[{}]/g, (c) => `\\${c}`).replace(/\r?\n/g, String.raw`\P`) : s.replace(/\r?\n/g, " ");
+	return t.replace(/[^\x20-\x7e]/g, (c) => `\\U+${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`);
 }
 
 export function setText(d: Dxf, i: number, text: string): Dxf {
@@ -579,8 +633,9 @@ export function setText(d: Dxf, i: number, text: string): Dxf {
 	const kept: string[] = [];
 	e.pairs.forEach(([code, v], k) => {
 		if (code === 3) return;
-		if (code === 1) { for (const c of chunks) kept.push(codeLine(3), c); kept.push(lines[(e.at + 1 + k) * 2], last); return; }
-		kept.push(lines[(e.at + 1 + k) * 2], v);
+		const codeText = lines[(e.at + 1 + k) * 2];
+		if (code === 1) kept.push(...chunks.flatMap((c) => [codeLine(3), c]), codeText, last);
+		else kept.push(codeText, v);
 	});
 	lines.splice((e.at + 1) * 2, e.pairs.length * 2, ...kept);
 	return withLines(d, lines);
@@ -608,43 +663,38 @@ function nextHandle(d: Dxf): () => string {
 	return () => (++max).toString(16).toUpperCase();
 }
 
+type Out = [number, string | number][];
+const point = (code: number, [x, y]: [number, number]): Out => [[code, x], [code + 10, y], [code + 20, 0]];
+
+/** A rectangle: an LWPOLYLINE, or on R12 (which has none) a POLYLINE with its VERTEXes and SEQEND. */
+function rectRecord(a: [number, number], b: [number, number], r12: boolean, layer: string): [string, string, Out] {
+	const corners: [number, number][] = [a, [b[0], a[1]], b, [a[0], b[1]]];
+	if (!r12) return ["LWPOLYLINE", "AcDbPolyline", [[90, "4"], [70, "1"], ...corners.flatMap(([x, y]): Out => [[10, x], [20, y]])]];
+	const vertices = corners.flatMap((c): Out => [[0, "VERTEX"], [8, layer], ...point(10, c)]);
+	return ["POLYLINE", "", [[66, "1"], ...point(10, [0, 0]), [70, "1"], ...vertices, [0, "SEQEND"], [8, layer]]];
+}
+
+/** The new entity's type, subclass marker and the pairs after its common head. */
+function newRecord(n: NewEnt, r12: boolean, layer: string): [string, string, Out] {
+	if (n.type === "line") return ["LINE", "AcDbLine", [...point(10, n.a), ...point(11, n.b)]];
+	if (n.type === "circle") return ["CIRCLE", "AcDbCircle", [...point(10, n.c), [40, n.r]]];
+	if (n.type === "rect") return rectRecord(n.a, n.b, r12, layer);
+	const tail: Out = r12 ? [] : [[100, "AcDbText"]];
+	return ["TEXT", "AcDbText", [...point(10, n.at), [40, n.h], [1, encodeText(n.text, false)], ...tail]];
+}
+
 /** A new model-space entity at the end of ENTITIES, written the way the file's own version expects. */
 export function addEnt(d: Dxf, n: NewEnt, layer: string, aci?: number): Dxf {
 	if (d.entitiesEnd < 0) throw new Error("this file has no ENTITIES section");
 	const r12 = isR12(d);
 	const handle = nextHandle(d);
-	const out: string[] = [];
-	const p = (code: number, v: string | number) => out.push(codeLine(code), typeof v === "number" ? fmt(v) : v);
-	const head = (type: string, sub: string, owner = true) => {
-		p(0, type);
-		if (!r12) { p(5, handle()); if (owner) p(330, d.owner ?? "1F"); p(100, "AcDbEntity"); }
-		p(8, layer);
-		if (aci !== undefined) p(62, String(aci));
-		if (!r12 && sub) p(100, sub);
-	};
-	if (n.type === "line") {
-		head("LINE", "AcDbLine");
-		p(10, n.a[0]); p(20, n.a[1]); p(30, 0); p(11, n.b[0]); p(21, n.b[1]); p(31, 0);
-	} else if (n.type === "circle") {
-		head("CIRCLE", "AcDbCircle");
-		p(10, n.c[0]); p(20, n.c[1]); p(30, 0); p(40, n.r);
-	} else if (n.type === "text") {
-		head("TEXT", "AcDbText");
-		p(10, n.at[0]); p(20, n.at[1]); p(30, 0); p(40, n.h); p(1, encodeText(n.text, false));
-		if (!r12) p(100, "AcDbText");
-	} else {
-		const corners: [number, number][] = [[n.a[0], n.a[1]], [n.b[0], n.a[1]], [n.b[0], n.b[1]], [n.a[0], n.b[1]]];
-		if (r12) {
-			head("POLYLINE", "");
-			p(66, "1"); p(10, 0); p(20, 0); p(30, 0); p(70, "1");
-			for (const [x, y] of corners) { p(0, "VERTEX"); p(8, layer); p(10, x); p(20, y); p(30, 0); }
-			p(0, "SEQEND"); p(8, layer);
-		} else {
-			head("LWPOLYLINE", "AcDbPolyline");
-			p(90, "4"); p(70, "1");
-			for (const [x, y] of corners) { p(10, x); p(20, y); }
-		}
-	}
+	const [type, sub, body] = newRecord(n, r12, layer);
+	const head: Out = [[0, type]];
+	if (!r12) head.push([5, handle()], [330, d.owner ?? "1F"], [100, "AcDbEntity"]);
+	head.push([8, layer]);
+	if (aci !== undefined) head.push([62, String(aci)]);
+	if (!r12 && sub) head.push([100, sub]);
+	const out = [...head, ...body].flatMap(([code, v]) => [codeLine(code), typeof v === "number" ? fmt(v) : v]);
 	const lines = [...d.lines];
 	lines.splice(d.entitiesEnd * 2, 0, ...out);
 	const seedAt = d.header.get("$HANDSEED");
