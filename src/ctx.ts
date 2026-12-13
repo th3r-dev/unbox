@@ -42,14 +42,19 @@ export function group(bar: HTMLElement): HTMLElement {
 	return bar.createDiv({ cls: "unbox-group", attr: { role: "group" } });
 }
 
+function spacer(bar: HTMLElement): void {
+	bar.lastElementChild?.addClass("is-before-spacer");
+	bar.createDiv({ cls: "unbox-spacer" });
+}
+
 export function dockStatus(c: Ctx, bar: HTMLElement): void {
 	c.status("idle");
 	const save = bar.querySelector(":scope > .mod-cta");
 	if (save) {
 		save.after(c.statusEl);
-		bar.createDiv({ cls: "unbox-spacer" });
+		spacer(bar);
 	} else {
-		bar.createDiv({ cls: "unbox-spacer" });
+		spacer(bar);
 		bar.appendChild(c.statusEl);
 	}
 }

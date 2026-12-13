@@ -595,7 +595,7 @@
 	margin-top: var(--size-4-4);
 }
 
-.unbox-group:has(+ .unbox-spacer),
+.unbox-group.is-before-spacer,
 .unbox-group:last-child {
 	padding-inline-end: 0;
 	border-inline-end: none;
@@ -655,5 +655,5 @@ img.unbox-still {
 }
 
 .share-note-plugin .unbox-live {
-	display: none !important;
+	display: none;
 }
