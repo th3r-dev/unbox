@@ -40,8 +40,8 @@ still opens as a ZIP.
 | CSV / TSV | A table. **Edit** shows the raw text |
 | HTML | The page in a sandbox (no scripts, no network). **Edit** shows the source |
 | PDF | Every page. Add, insert, duplicate, turn, move and delete pages, and add text |
-| Word (.docx) | A Word editor. **Edit**, then Save |
-| Excel, OpenDocument spreadsheet (xlsx, xlsm, xls, ods) | A grid with sheet tabs. **Edit** cells, rows, columns and sheets, then Save |
+| Word (.docx) | A Word editor. **Edit** and it saves on its own |
+| Excel, OpenDocument spreadsheet (xlsx, xlsm, xls, ods) | A grid with sheet tabs. Select ranges, copy and paste, **edit** cells, rows, columns and sheets; in .xlsx, bold, italic, text and fill color |
 | PowerPoint, OpenDocument text | The document's text, its thumbnail if it has one, and the file list |
 | ZIP-based files (zip, apk, jar, xpi, crx, ipa, sketch, pages, key, numbers, pkpass…) | Preview image if there is one, then the files inside |
 | tar, tar.gz, gz | The files inside, or the unpacked text |
@@ -61,16 +61,27 @@ still stream.
 
 ## Editing
 
-A tab that can be edited has a **Preview / Edit** switch in its header. Embeds are always read-only.
+A file that can be edited opens in **Edit**, with a **Preview / Edit** switch in its header. Embeds
+are read-only unless you turn on **Edit in embeds** in the settings.
 
-- **Text, code, CSV, HTML** save on their own a moment after you stop typing. Line endings stay as
-  they were. Files over 200,000 characters and UTF-16 files open read-only.
+Changes save on their own a moment after you stop, and when you close the file. With **Autosave**
+off, save with **Ctrl/Cmd+S**, the **Save file** command or the Save button; closing then drops what
+you didn't save, and says so.
+
+- **Text, code, CSV, HTML**: line endings stay as they were. Files over 200,000 characters and
+  UTF-16 files open read-only.
 - **PDF** saves after every page change. Undo goes back one change at a time. To add text, press
   Add text, click where it goes on the selected page and type it. Rewriting a PDF drops any digital
   signature.
-- **Spreadsheets** save when you press Save (or Ctrl/Cmd+S in a cell). Values are kept; formatting,
-  formulas and charts are not.
-- **Word** saves when you press Save (or Ctrl/Cmd+S).
+- **Spreadsheets** work like Sheets or Excel: click and drag, Shift+click or Shift+arrows to select;
+  click a row number, a column letter or the corner for a whole row, column or sheet; type, Enter,
+  F2 or double-click to edit; Delete clears; Ctrl/Cmd+C, X and V copy, cut and paste (one value
+  pasted over a range fills it); Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z undo and redo. The bar above the
+  grid shows the selected range and its sum. In .xlsx: bold, italic, text color, fill color and clear
+  formatting, and the file keeps its formatting, formulas, column widths and merged cells. Formulas
+  aren't computed here: a formula you type shows until a spreadsheet app opens the file. .xlsm, .xls
+  and .ods save cell values only.
+- **Word**: the Word editor's own toolbar, with the save status and Save next to it.
 - **Images** (png, jpg, webp): run **Edit image** from the command palette or the file menu to crop,
   turn, flip or zoom, then save over the file or as a copy.
 
@@ -88,6 +99,8 @@ Inside Obsidian, the unbox mark is the tab icon for every file it opens and head
 
 ## Settings
 
+- Editing: open files in Edit or Preview (Edit by default), Autosave (on), Edit in embeds (off),
+  Editor theme (Follow Obsidian, Light or Dark; the Word editor follows it too).
 - Text: line numbers and line count, rainbow indent, rainbow brackets, syntax colors, wrap long lines.
 - Colors: three pastel palettes made from [Color Hunt](https://colorhunt.co/palettes/pastel)
   palettes (Pastel rainbow, Sea and sand, Berry). Each links back to its Color Hunt sources.
@@ -121,11 +134,12 @@ version and opens the `dev` → `main` pull request, and merging that PR publish
 
 - Embeds use Obsidian's internal `embedRegistry`, which isn't part of the public API. It is the same
   hook Obsidian's own image and PDF embeds use.
-- `main.js` is about 12.5 MB. The Word editor is 5 MB of it and SheetJS 1.3 MB. Obsidian loads a
+- `main.js` is about 13.5 MB. The Word editor is 5 MB of it, SheetJS 1.3 MB and ExcelJS 1 MB. Obsidian loads a
   plugin from one file, so the editors are in it, but each only runs the first time it is used.
 - The Word editor is [docx-editor](https://github.com/eigenpal/docx-editor) (Apache-2.0). It uses
   the fonts installed on the computer and fetches none.
-- Spreadsheets use [node-xlsx](https://github.com/mgcrea/node-xlsx), PDFs
+- Spreadsheets use [ExcelJS](https://github.com/exceljs/exceljs) for .xlsx and
+  [node-xlsx](https://github.com/mgcrea/node-xlsx) for the others, PDFs
   [pdf-lib](https://pdf-lib.js.org), images [Uppy's image editor](https://uppy.io/docs/image-editor/),
   audio [audiojs](https://github.com/audiojs/audio)'s decoder and syntax colors
   [rainbow-code](https://www.npmjs.com/package/rainbow-code).
@@ -142,7 +156,8 @@ The Obsidian review lists what a plugin's code can reach. This is what unbox doe
   click them.
 - **Vault file list.** Only **Insert pages from another PDF** reads the list of files in the vault,
   to show the PDFs you can pick from.
-- **Clipboard.** Only the Word editor uses the clipboard, for copy, cut and paste while you edit.
+- **Clipboard.** The Word editor and the spreadsheet use the clipboard, only for copy, cut and paste
+  while you edit.
 - **WebAssembly and base64.** The text shaper used by the Word editor (HarfBuzz) and the audio
   decoders for MP3, FLAC, Opus, Vorbis, AAC and WMA are WebAssembly, bundled into `main.js` as base64. They
   are part of the npm packages listed in `package-lock.json`. None is downloaded at runtime.

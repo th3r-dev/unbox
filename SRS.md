@@ -157,3 +157,126 @@ Found in Share Note, reported and not fixed here:
   broken image, with nothing in Obsidian to say so.
 - Live media left in the page keep their `blob:app://` source, so a browser opening the shared page
   logs "Not allowed to load local resource" for each one (hidden, harmless).
+
+## 9. 0.6.0: editing that works like the apps people know (#40)
+
+The ask, in the owner's words: "default on tab was preview only, need working default mode by edit",
+icons on the header links, "when user was setting up an plugin without reload, plugin not work until
+user reload app", "hotkey to save and autosave", "sheet editor ... basic feature like google sheet,
+excel on holding multiple cell, color format", "editor ... light / dark mode, by default it follows
+obsidian, but docs need override their css", "tools on sheet editor ... layout like docs as
+standardization", "edit mode on ![[...]] ... but this mode closed by default".
+
+What the code showed:
+
+- Files opened in a tab started in Preview, except PDF.
+- `render` in the settings header ran on every refresh and added another logo (fixed in 0.5.3).
+- Settings redraw open tabs only. Embeds in open notes keep the old settings, and a note rendered
+  before the plugin loaded shows its `![[file.ext]]` as a plain link until the note is reopened.
+  Turning "Open PDF files here" on or off doesn't change PDF tabs that are already open.
+- Text saved on its own; the spreadsheet and the Word editor saved only with their Save button or
+  Cmd/Ctrl+S, and closing the tab dropped unsaved changes with a notice.
+- The grid edits one cell at a time and saves values only, through SheetJS, which can't write styles.
+- Obsidian's `button:not(.clickable-icon)` rule (specificity 0,1,1) beats the Word editor's own button
+  classes (0,1,0), so its toolbar buttons get Obsidian's dark button fill on a light editor.
+- Obsidian sets its color variables (`--background-primary` and the rest) on `body`, from base colors
+  set by `.theme-light` / `.theme-dark`. A nested `.theme-light` class changes the base colors but not
+  the variables built from them, so a forced theme has to set those variables itself.
+
+Requirements:
+
+- FR-24: Files that can be edited shall open in Edit mode, unless the setting "Open files in" is
+  Preview. The Preview/Edit switch stays.
+- FR-25: The header links shall each carry an icon: "About .ext" an info icon, "Suggest a better
+  preview" a message icon. Icons are decorative (`aria-hidden`); the link text stays.
+- FR-26: Changing a setting shall apply at once to every open unbox tab and embed. Enabling the plugin
+  shall re-render open notes that embed a format unbox handles, and turning PDF or audio take-over on
+  or off shall reopen tabs of those formats in the right viewer. No Obsidian reload.
+- FR-27: Any redraw or close of an editor with unsaved changes shall save them first when Autosave is
+  on; with Autosave off it keeps today's notice that the changes were dropped.
+- FR-28: Every editor (text, CSV, HTML, spreadsheet, Word) shall save on Cmd/Ctrl+S while focus is in
+  it, and through a "Save file" command. PDF and image edits already save on every change.
+- FR-29: Setting "Autosave" (on by default): text saves 0.6 s, the spreadsheet 1 s and Word 1.5 s after
+  the last change. Off: only Cmd/Ctrl+S, the command or the Save button save.
+- FR-30: The spreadsheet shall select a range by dragging, Shift+click or Shift+arrow keys, a whole
+  row or column from its header, and the whole sheet from the corner; arrow keys, Tab and Enter move
+  the active cell; typing or Enter/F2/double-click edits it; Escape cancels the edit.
+- FR-31: On a selected range: Delete/Backspace clears it; Cmd/Ctrl+C and X copy it as tab-separated
+  text; Cmd/Ctrl+V pastes tab-separated text from the active cell, growing the sheet as needed.
+- FR-32: On a selected range in .xlsx: bold, italic, text color, fill color and clear formatting, from
+  the toolbar and Cmd/Ctrl+B and I. The grid shows these, including colors already in the file.
+- FR-33: .xlsx files shall save with ExcelJS, keeping the formatting, formulas, column widths and
+  merged cells already in the file. xlsm, xls and ods keep the values-only path; formatting buttons
+  are disabled there with the reason in their label.
+- FR-34: The spreadsheet shall have undo and redo (toolbar and Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z, Ctrl+Y)
+  for 50 steps, and show the selected range's reference, and its sum and count when it has numbers.
+- FR-35: Setting "Editor theme": Follow Obsidian (default), Light, Dark. A forced theme sets
+  Obsidian's color variables on the unbox view itself; the Word editor gets the same mode through its
+  `colorMode` prop. Changing the setting or Obsidian's theme applies without a redraw.
+- FR-36: Obsidian's button styles shall not change the Word editor's buttons.
+- FR-37: Editor toolbars share one layout, modelled on the Word editor's: one rounded bar; groups in
+  the order history, formatting, insert, delete; a divider between groups; the status and Save at the
+  end.
+- FR-38: Setting "Edit in embeds" (off by default) gives `![[file]]` embeds the Preview/Edit switch
+  and the same editors as a tab, starting in the "Open files in" mode.
+
+Test matrix: `TEST_PLAN.md`, rows T-19 to T-24 (unit) and E-20 to E-31 (Obsidian over CDP).
+
+Assumptions for 0.6.0 (made without asking):
+
+- "Hotkey to save" is Cmd/Ctrl+S inside the editor plus a "Save file" command with no default
+  hotkey; Obsidian's review asks plugins not to set default hotkeys, and Cmd/Ctrl+S is already
+  Obsidian's own Save.
+- ExcelJS 4.4.0 (MIT) is added for .xlsx only. Its browser build (948 KB) holds none of the Node zip
+  and file-system modules npm audit flags; `overrides` move those to fixed versions, so `npm audit` stays
+  clean (NFR-3). xlsm stays on SheetJS because ExcelJS would drop the macros.
+- ExcelJS doesn't compute formulas. A cell keeps its formula and last result; an edited formula shows
+  its last result, or nothing, until a spreadsheet app opens the file.
+- "Color format" means text and fill color on a range, plus bold and italic. Number formats,
+  borders, alignment, merged-cell editing, the fill handle and conditional formatting are out of scope.
+- "Follow Obsidian" follows the app's light or dark mode. A community theme's colors apply in
+  Follow mode; Light and Dark use Obsidian's default palette.
+- With "Edit in embeds" on, edits in an embed save the same way as in a tab. Obsidian may redraw an
+  embed when the note changes; FR-27 saves before that.
+
+Council review (fallback: one reviewer, five lenses, run inline instead of ten subagents to keep the
+cost down):
+
+- Contrarian: FR-27 turns "dropped changes" into "saved changes", which changes what closing means.
+  Accepted, and tied to Autosave: off keeps today's behavior.
+- First principles: the bug in the screenshot is a CSS specificity fight, not a theme problem. FR-36
+  keeps it apart from FR-35 so it is fixed even with the theme on Follow.
+- Expansionist: a formula engine and a fill handle would make the grid feel complete. Rejected, out of
+  scope; logged above.
+- Outsider: "Save file" next to autosave is confusing unless the status says what happened. The
+  status chip already says Unsaved, Saving and Saved hh:mm; no new UI.
+- Executor: ExcelJS adds about 1 MB to a 12.5 MB main.js, and swapping the .xlsx path risks the
+  files people already edit. Mitigation: T-21 round-trips a styled file with a formula, width and
+  merge, and xlsm, xls and ods keep the old path.
+
+Verdict: build as written. First move: the pure parts (save tracker, grid model, range and TSV) with
+unit tests, then the views.
+
+Result (0.6.0): T-19 to T-24 and E-20 to E-31 pass on Obsidian 1.15.1. Evidence in
+`docs/evidence/0.6.0/`.
+
+Found while testing, and fixed:
+
+- Obsidian's global hotkeys (Toggle bold, Toggle italic, Save) take Cmd/Ctrl+B, I and S before a
+  view's own key handler. Editors now push a key `Scope` while focus is inside them, in tabs and in
+  embeds.
+- Obsidian shows `Menu` as a native menu on desktop by default, which can't show color swatches. The
+  color menus ask for a DOM menu (`setUseNativeMenu(false)`).
+- ExcelJS's browser build feature-tests `document.createElement("script")` in two fallbacks for old
+  Internet Explorer. The build guard against `<script>` caught it, but pushed its error onto
+  `result.errors`, which esbuild neither prints nor fails on, so the build exited 0 and skipped
+  writing `styles.css`. The guard now throws, and the ExcelJS fallbacks test a `<div>` instead.
+- ExcelJS moves cells but not merged ranges when rows or columns are inserted or deleted. The grid
+  unmerges, splices and merges again where the cells went (`shiftMerge`, T-21).
+
+Known limits, not fixed:
+
+- After turning unbox off and on, background tabs it had open keep Obsidian's placeholder title and
+  icon until you click them; they then load normally. Obsidian does this for every plugin's tabs.
+- An .ods file written with an empty first row loses that row when read back (SheetJS). Older
+  versions had the same behavior.

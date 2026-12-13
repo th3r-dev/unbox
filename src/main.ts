@@ -1,7 +1,7 @@
-import { type App, Component, FileView, Notice, Plugin, TFile, type WorkspaceLeaf, addIcon, normalizePath } from "obsidian";
+import { type App, Component, FileView, MarkdownView, Notice, Plugin, TFile, type WorkspaceLeaf, addIcon, normalizePath } from "obsidian";
 import { MARK_ICON, MARK_SVG } from "./mark.ts";
 import { allExtensions } from "./formats.ts";
-import { Preview } from "./render.ts";
+import { Preview, previews } from "./render.ts";
 import { DEFAULTS, type Settings, settings } from "./prefs.ts";
 import { UnboxSettingTab } from "./settings.ts";
 
@@ -17,6 +17,8 @@ interface Registry {
 	unregisterExtensions(exts: string[]): void;
 }
 type Internal = App & { viewRegistry: Registry; embedRegistry: Registry };
+/** WorkspaceLeaf.rebuildView is internal; it builds the view again from its saved state. */
+type Rebuildable = WorkspaceLeaf & { rebuildView?: () => Promise<void> };
 
 class PreviewView extends FileView {
 	private preview?: Preview;
@@ -37,7 +39,7 @@ class PreviewView extends FileView {
 		await Promise.resolve();
 	}
 
-	redraw(): void { void this.preview?.draw(); }
+	save(): boolean { return this.preview?.save() ?? false; }
 }
 
 class PreviewEmbed extends Component {
@@ -67,6 +69,10 @@ export default class Unbox extends Plugin {
 		this.register(() => app.embedRegistry.unregisterExtensions(embeds));
 		this.applyTakeOver();
 		this.register(() => this.giveBack([...this.taken.keys()]));
+		// enabled while Obsidian is running: notes already on screen show their embeds without a reload
+		if (this.app.workspace.layoutReady) this.app.workspace.onLayoutReady(() => this.refreshNotes(embeds));
+		this.register(() => window.setTimeout(() => this.refreshNotes(embeds)));
+		this.registerEvent(this.app.workspace.on("css-change", () => { if (settings.editorTheme === "auto") this.themeChanged(); }));
 
 		this.addSettingTab(new UnboxSettingTab(this.app, this));
 		this.addCommand({
@@ -76,6 +82,18 @@ export default class Unbox extends Plugin {
 				const file = this.app.workspace.getActiveFile();
 				if (!file || !EDITABLE_IMAGES.has(file.extension.toLowerCase())) return false;
 				if (!checking) void this.editImage(file);
+				return true;
+			},
+		});
+		this.addCommand({
+			id: "save",
+			name: "Save file",
+			checkCallback: (checking) => {
+				const focused = previews().find((p) => p.holds(activeDocument.activeElement));
+				const view = this.app.workspace.getActiveViewOfType(PreviewView);
+				const target = focused ?? view;
+				if (!target) return false;
+				if (!checking) target.save();
 				return true;
 			},
 		});
@@ -91,14 +109,21 @@ export default class Unbox extends Plugin {
 		await this.saveData(settings);
 	}
 
+	/** Applies a setting at once: tabs and embeds draw again (an editor saves first, see Tracker.close). */
 	settingsChanged(viewersChanged: boolean): void {
-		if (viewersChanged) this.applyTakeOver();
-		for (const leaf of this.app.workspace.getLeavesOfType(VIEW)) (leaf.view as PreviewView).redraw();
+		if (viewersChanged) this.reopen(this.applyTakeOver());
+		for (const p of previews()) void p.draw();
 	}
 
-	private applyTakeOver(): void {
+	themeChanged(): void {
+		for (const p of previews()) p.retheme();
+	}
+
+	/** Takes or gives back PDF and audio; returns the extensions whose viewer changed. */
+	private applyTakeOver(): Set<string> {
 		const want = new Set([...(settings.openPdf ? ["pdf"] : []), ...(settings.openAudio ? NATIVE_AUDIO : [])]);
-		this.giveBack([...this.taken.keys()].filter((e) => !want.has(e)));
+		const changed = new Set([...this.taken.keys()].filter((e) => !want.has(e)));
+		this.giveBack([...changed]);
 		const reg = (this.app as Internal).viewRegistry;
 		for (const ext of want) {
 			if (this.taken.has(ext)) continue;
@@ -107,7 +132,33 @@ export default class Unbox extends Plugin {
 			reg.unregisterExtensions([ext]);
 			reg.registerExtensions([ext], VIEW);
 			this.taken.set(ext, before);
+			changed.add(ext);
 		}
+		return changed;
+	}
+
+	/** Open tabs of these extensions switch to the viewer now registered for them. */
+	private reopen(exts: Set<string>): void {
+		if (!exts.size) return;
+		const reg = (this.app as Internal).viewRegistry;
+		this.app.workspace.iterateAllLeaves((leaf) => {
+			const file = leaf.view instanceof FileView ? leaf.view.file : null;
+			const ext = file?.extension.toLowerCase();
+			const type = ext && exts.has(ext) ? reg.getTypeByExtension?.(ext) : undefined;
+			if (!type || leaf.view.getViewType() === type) return;
+			void leaf.setViewState({ ...leaf.getViewState(), type });
+		});
+	}
+
+	/** Notes on screen that embed one of these formats are built again, so their embeds use (or stop using) unbox. */
+	private refreshNotes(exts: string[]): void {
+		const ours = new Set(exts);
+		this.app.workspace.iterateAllLeaves((leaf) => {
+			if (!(leaf.view instanceof MarkdownView) || !leaf.view.file) return;
+			const embeds = this.app.metadataCache.getFileCache(leaf.view.file)?.embeds ?? [];
+			const hit = embeds.some((e) => ours.has(e.link.split("#")[0].split(".").pop()?.toLowerCase() ?? ""));
+			if (hit) void (leaf as Rebuildable).rebuildView?.();
+		});
 	}
 
 	private giveBack(exts: string[]): void {

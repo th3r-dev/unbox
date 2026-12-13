@@ -5,9 +5,12 @@ import { DEFAULTS, PALETTES, type Settings, applyPalette, settings } from "./pre
 export interface SettingsHost extends Plugin {
 	saveSettings(): Promise<void>;
 	settingsChanged(viewersChanged: boolean): void;
+	themeChanged(): void;
 }
 
 const VIEWER_KEYS = new Set<string>(["openPdf", "openAudio"]);
+/** Settings read only when something is saved: nothing to redraw. */
+const QUIET_KEYS = new Set<string>(["autosave"]);
 
 export class UnboxSettingTab extends PluginSettingTab {
 	constructor(app: App, private host: SettingsHost) { super(app, host); }
@@ -19,7 +22,8 @@ export class UnboxSettingTab extends PluginSettingTab {
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		Object.assign(settings, { [key]: value });
 		await this.host.saveSettings();
-		this.host.settingsChanged(VIEWER_KEYS.has(key));
+		if (key === "editorTheme") this.host.themeChanged();
+		else if (!QUIET_KEYS.has(key)) this.host.settingsChanged(VIEWER_KEYS.has(key));
 		if (key === "palette") this.update();
 	}
 
@@ -43,12 +47,30 @@ export class UnboxSettingTab extends PluginSettingTab {
 			},
 			{
 				type: "group",
+				heading: "Editing",
+				items: [
+					{
+						name: "Open files in",
+						desc: "The mode a file starts in when you open it. The Preview and Edit switch above each file still changes it.",
+						control: { type: "dropdown", key: "defaultMode", defaultValue: DEFAULTS.defaultMode, options: { edit: "Edit", preview: "Preview" } },
+					},
+					toggle("autosave", "Autosave", "Save changes on their own a moment after you stop typing, and when you close the file. Off: save with Cmd/Ctrl+S, the Save file command or the Save button."),
+					toggle("editInEmbeds", "Edit in embeds", "Show the Preview and Edit switch on files embedded in a note with ![[file]], and edit them there."),
+					{
+						name: "Editor theme",
+						desc: "Light or dark for the editors, the Word editor included. Follow Obsidian uses Obsidian's own mode.",
+						control: { type: "dropdown", key: "editorTheme", defaultValue: DEFAULTS.editorTheme, options: { auto: "Follow Obsidian", light: "Light", dark: "Dark" } },
+					},
+				],
+			},
+			{
+				type: "group",
 				heading: "Text",
 				items: [
 					toggle("lineNumbers", "Line numbers", "Number every line of text, code and settings files, and show the line count."),
 					toggle("rainbowIndent", "Rainbow indent", "Color each indent level, so nesting is easy to follow."),
 					toggle("rainbowBrackets", "Rainbow brackets", "Color matching brackets by how deep they are."),
-					toggle("syntaxColors", "Syntax colors", "Color keywords, strings and comments with rainbow-code."),
+					toggle("syntaxColors", "Syntax colors", "Color keywords, strings and comments."),
 					toggle("wrap", "Wrap long lines", "Wrap lines that are wider than the view instead of scrolling sideways."),
 				],
 			},

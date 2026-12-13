@@ -40,6 +40,26 @@
 	margin-inline-start: auto;
 }
 
+.unbox-link {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-1);
+	text-decoration: none;
+}
+
+.unbox-link > span:last-child {
+	text-decoration: underline;
+}
+
+.unbox-link-icon {
+	display: inline-flex;
+}
+
+.unbox-link-icon svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+
 .unbox-note {
 	margin: var(--size-4-2) 0;
 	color: var(--text-muted);
@@ -180,6 +200,73 @@
 }
 
 .theme-dark .unbox {
+	--bs-mix: 100%;
+	--bs-ink: white;
+}
+
+/*
+ * Editor theme Light or Dark. Obsidian builds its color variables on body from the base colors of
+ * .theme-light / .theme-dark, so a nested class alone changes nothing: set the base colors and the
+ * variables built from them here. Values are Obsidian's defaults.
+ */
+.unbox.unbox-light,
+.unbox.unbox-dark {
+	--background-primary: var(--color-base-00);
+	--background-primary-alt: var(--color-base-10);
+	--background-secondary: var(--color-base-20);
+	--background-modifier-hover: color-mix(in oklch, var(--mono-100) 6.7%, transparent);
+	--background-modifier-border: var(--color-base-30);
+	--background-modifier-border-hover: var(--color-base-35);
+	--background-modifier-border-focus: var(--color-base-40);
+	--background-modifier-form-field: var(--color-base-00);
+	--text-normal: var(--color-base-100);
+	--text-muted: var(--color-base-70);
+	--text-faint: var(--color-base-50);
+	--icon-color: var(--text-muted);
+	--icon-color-hover: var(--text-muted);
+	--icon-color-focused: var(--text-normal);
+	--code-normal: var(--text-normal);
+	--caret-color: var(--text-normal);
+	background: var(--background-primary);
+	color: var(--text-normal);
+}
+
+.unbox.unbox-light {
+	color-scheme: light;
+	--mono-100: black;
+	--color-base-00: #ffffff;
+	--color-base-10: #fafafa;
+	--color-base-20: #f6f6f6;
+	--color-base-25: #efefef;
+	--color-base-30: #e4e4e4;
+	--color-base-35: #dadada;
+	--color-base-40: #bdbdbd;
+	--color-base-50: #ababab;
+	--color-base-70: #5c5c5c;
+	--color-base-100: #222222;
+	--interactive-normal: var(--color-base-00);
+	--interactive-hover: var(--color-base-10);
+	--input-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.065);
+	--bs-mix: 58%;
+	--bs-ink: black;
+}
+
+.unbox.unbox-dark {
+	color-scheme: dark;
+	--mono-100: white;
+	--color-base-00: #1c1c1c;
+	--color-base-10: #232323;
+	--color-base-20: #282828;
+	--color-base-25: #2e2e2e;
+	--color-base-30: #333333;
+	--color-base-35: #3f3f3f;
+	--color-base-40: #555555;
+	--color-base-50: #666666;
+	--color-base-70: #b3b3b3;
+	--color-base-100: #dadada;
+	--interactive-normal: var(--color-base-30);
+	--interactive-hover: var(--color-base-35);
+	--input-shadow: inset 0 0.5px 0.5px 0.5px rgba(255, 255, 255, 0.09), 0 2px 4px 0 rgba(0, 0, 0, 0.15);
 	--bs-mix: 100%;
 	--bs-ink: white;
 }
@@ -347,15 +434,128 @@
 	background: color-mix(in oklab, var(--bs-c2) 50%, var(--background-primary));
 }
 
-.unbox-grid td[contenteditable] {
-	min-width: 4em;
+.unbox-grid {
+	outline: none;
+	user-select: none;
+}
+
+.unbox-grid table {
+	border-collapse: collapse;
+}
+
+.unbox-grid td {
+	min-width: 5em;
+	max-width: 24em;
+	height: 1.9em;
+	padding: 0 var(--size-2-3);
+	border: 1px solid var(--background-modifier-border);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: var(--unbox-cell-color, inherit);
+	background: var(--unbox-cell-fill, transparent);
+	cursor: cell;
+}
+
+.unbox-grid td.is-bold {
+	font-weight: var(--font-bold);
+}
+
+.unbox-grid td.is-italic {
+	font-style: italic;
+}
+
+.unbox-grid td.is-selected {
+	box-shadow: inset 0 0 0 9999px color-mix(in oklab, var(--interactive-accent) 16%, transparent);
+}
+
+.unbox-grid td.is-active {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+}
+
+.unbox-grid td.is-editing {
+	box-shadow: none;
+	background: var(--background-primary);
+	color: var(--text-normal);
+	white-space: pre-wrap;
+	overflow: visible;
+	user-select: text;
 	cursor: text;
 }
 
-.unbox-grid td[contenteditable]:focus {
-	outline: 2px solid color-mix(in oklab, var(--bs-c3) 80%, var(--bs-ink));
-	outline-offset: -2px;
-	background: var(--background-primary);
+.unbox-grid th {
+	cursor: default;
+	user-select: none;
+}
+
+.unbox-grid th.is-selected {
+	background: color-mix(in oklab, var(--interactive-accent) 22%, var(--background-secondary));
+	color: var(--text-normal);
+}
+
+.unbox-sheet-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-2-3);
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.unbox-sheet-ref {
+	min-width: 6em;
+	padding: 0 var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-normal);
+	text-align: center;
+}
+
+.unbox-sheet-value {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-family: var(--font-monospace);
+}
+
+.unbox-sheet-sum {
+	font-variant-numeric: tabular-nums;
+}
+
+.unbox-color-button {
+	position: relative;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.unbox-color-bar {
+	width: 14px;
+	height: 3px;
+	border-radius: 1px;
+	background: var(--unbox-swatch);
+}
+
+.unbox-color-input {
+	position: absolute;
+	width: 0;
+	height: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.unbox-menu-swatch {
+	display: inline-block;
+	width: 12px;
+	height: 12px;
+	margin-inline-end: var(--size-2-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 3px;
+	vertical-align: -1px;
+	background: var(--unbox-swatch);
 }
 
 .unbox-grid td.is-number {
@@ -377,6 +577,24 @@
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-m);
 	overflow: hidden;
+}
+
+/*
+ * Obsidian's button:not(.clickable-icon) (0,1,1) outranks the Word editor's own button classes
+ * (0,1,0) and paints them with Obsidian's button fill and shadow. Point the variables that rule reads
+ * at nothing inside the editor, and in its menus, which it mounts on body under .docx-editor.
+ */
+.unbox-docx,
+.docx-editor {
+	--interactive-normal: transparent;
+	--interactive-hover: transparent;
+	--input-shadow: none;
+	--input-shadow-hover: none;
+}
+
+.unbox-docx button,
+.docx-editor button {
+	--text-color: currentColor;
 }
 
 .unbox-wave {
@@ -453,11 +671,9 @@
 	align-items: center;
 	gap: var(--size-2-2);
 	margin-bottom: var(--size-4-3);
-	padding: var(--size-2-2);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-m);
-	background: var(--background-primary);
-	box-shadow: var(--shadow-s);
+	padding: var(--size-2-1) var(--size-2-3);
+	border-radius: 999px;
+	background: var(--background-secondary);
 }
 
 .unbox-group {
@@ -473,8 +689,8 @@
 }
 
 .unbox-action.clickable-icon {
-	width: var(--size-4-8);
-	height: var(--size-4-8);
+	width: 28px;
+	height: 28px;
 	padding: 0;
 	justify-content: center;
 }
@@ -483,8 +699,9 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--size-2-2);
-	height: var(--size-4-8);
+	height: 28px;
 	padding: 0 var(--size-4-3);
+	border-radius: 999px;
 }
 
 .unbox-action-icon {
