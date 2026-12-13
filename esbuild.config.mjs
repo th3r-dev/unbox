@@ -46,6 +46,13 @@ const SCRIPT_EL = /\b[\w$]+\.createElement\(\s*["'`]script["'`]\s*\)/g;
 const noScriptResources = {
 	name: "react-dom-without-script-resources",
 	setup(build) {
+		// ExcelJS's setImmediate and asap fallbacks for old Internet Explorer feature-test a <script>.
+		// Electron takes an earlier branch; with a <div> the test is simply false.
+		build.onLoad({ filter: /exceljs[\\/]dist[\\/]exceljs\.min\.js$/ }, (args) => {
+			const src = readFileSync(args.path, "utf8");
+			if (!src.match(SCRIPT_EL)) throw new Error(`exceljs script patch no longer matches ${args.path}`);
+			return { contents: src.replace(/createElement\("script"\)/g, 'createElement("div")'), loader: "js" };
+		});
 		build.onLoad({ filter: /react-dom[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/ }, (args) => {
 			const src = readFileSync(args.path, "utf8");
 			if (!src.match(SCRIPT_EL)) throw new Error(`react-dom script patch no longer matches ${args.path}`);
@@ -54,7 +61,8 @@ const noScriptResources = {
 		build.onEnd((result) => {
 			if (result.errors.length) return;
 			const hits = readFileSync("main.js", "utf8").match(/createElement\(\s*["'`]script["'`]\s*\)/g);
-			if (hits) result.errors.push({ text: `main.js creates <script> elements (${hits.length}x); the Obsidian review rejects that` });
+			// thrown, not pushed onto result.errors: a pushed error is neither printed nor fails the build
+			if (hits) throw new Error(`main.js creates <script> elements (${hits.length}x); the Obsidian review rejects that`);
 		});
 	},
 };

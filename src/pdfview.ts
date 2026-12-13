@@ -141,6 +141,16 @@ export async function showPdfEditor(c: Ctx): Promise<void> {
 	};
 
 	if (bar) {
+		// the shared toolbar order: history, insert, edit, delete, then the status
+		const back = button(group(bar), "undo-2", "Undo", async () => {
+			const prev = undo.pop();
+			if (!prev) return;
+			bytes = prev;
+			c.status("busy");
+			await c.save(bytes);
+			c.status("saved", `Undone ${stamp()}`);
+			await draw();
+		});
 		const add = group(bar);
 		button(add, "file-plus-2", "Add a blank page after this one", () => apply((b) => addBlank(b, selected + 1), (s) => s + 1));
 		button(add, "file-input", "Insert pages from another PDF", () => new PdfPicker(c.app, c.file, (f) => {
@@ -154,17 +164,8 @@ export async function showPdfEditor(c: Ctx): Promise<void> {
 		const up = button(order, "arrow-up", "Move page up", () => apply((b) => movePage(b, selected, selected - 1), (s) => s - 1));
 		const down = button(order, "arrow-down", "Move page down", () => apply((b) => movePage(b, selected, selected + 1), (s) => s + 1));
 		const text = button(group(bar), "type", "Add text", () => setPlacing(!placing), { text: "Text", toggle: true });
-		const back = button(group(bar), "undo-2", "Undo", async () => {
-			const prev = undo.pop();
-			if (!prev) return;
-			bytes = prev;
-			c.status("busy");
-			await c.save(bytes);
-			c.status("saved", `Undone ${stamp()}`);
-			await draw();
-		});
+		const del = button(group(bar), "trash-2", "Delete page", () => apply((b) => removePage(b, selected)), { warning: true });
 		dockStatus(c, bar);
-		const del = button(bar, "trash-2", "Delete page", () => apply((b) => removePage(b, selected)), { warning: true });
 		refresh = () => {
 			up.disabled = selected <= 0;
 			down.disabled = selected >= pages - 1;

@@ -36,7 +36,30 @@ driven over CDP. Each sample was opened in a tab, and `Samples.md` shows all of 
 | E-12 | FR-16 | Edit image: square crop saved as a copy (536 × 536) and over the file; dialog closes, no console errors | e2e | pass |
 | E-13 | FR-17 | `sample.aif` waveform: 2 channels, 44.1 kHz, plays to 0:01 and pauses | e2e | pass |
 | E-14 | FR-12 | `Samples.md`: 22 plugin embeds, none with a warning or an Edit switch, page not frozen | e2e | pass |
+| T-19 | FR-27, FR-29 | Save tracker: autosave fires once after the delay, coalesces changes; off waits for save(); a failed write keeps it dirty; close saves when on, reports dropped when off | unit || pass |
+| T-20 | FR-30, FR-31 | Range from two corners in any order; move and extend clamp at the edges; range reference `B2:C4`; TSV out with tabs, newlines and quotes; TSV in with quoted cells and CRLF | unit || pass |
+| T-21 | FR-32, FR-33 | .xlsx grid: read values, formula result, fill and font colors; set values and formats on a range; insert/delete rows and columns; save and read back keeps formula, column width, merge and untouched styles | unit || pass |
+| T-22 | FR-34 | Grid undo/redo: snapshots restore values and styles; history capped at 50; a new edit clears redo | unit || pass |
+| T-23 | FR-33 | Values grid (xls, ods, xlsm): edits, row/column ops and paste round-trip as before; formatting reports unsupported | unit || pass |
+| T-24 | FR-34 | Selection sum and count over numbers only | unit || pass |
+| E-20 | FR-24 | `query.sql`, `ffc.csv`, `ffc.xlsx`, `ffc.docx` open in Edit; setting "Open files in: Preview" opens them in Preview with no reload | e2e || pass |
+| E-21 | FR-25 | Header is one row (name in embeds only, kind · size, switch, info button); the info button lists content type, About, Suggest; under 360px the size hides; a .txt holding a PNG says "Read as PNG image", and of the 25 samples no other file does | e2e || pass |
+| E-22 | FR-26 | Disable and enable the plugin with `Samples.md` open: embeds come back without reopening the note; palette change recolors an open embed | e2e || pass |
+| E-23 | FR-26 | "Open PDF files here" off then on with `ffc.pdf` open: the tab switches viewer each time | e2e || pass |
+| E-24 | FR-28 | Cmd/Ctrl+S saves the text, sheet and Word editors with Autosave off; "Save file" command does the same | e2e || pass |
+| E-25 | FR-29, FR-27 | Autosave on: sheet edit saves within 1 s; Word edit within 1.5 s; closing a sheet tab mid-edit saves it | e2e || pass |
+| E-26 | FR-30, FR-31 | Drag B2:C3, Delete clears it; copy and paste into E5 grows the sheet; Shift+arrows extend; row and column headers select | e2e || pass |
+| E-27 | FR-32, FR-33 | Fill and text color, bold on a range in `ffc.xlsx`; saved, reopened, still colored; values grid shows the buttons disabled | e2e || pass |
+| E-28 | FR-34 | Undo/redo restores a cleared range; the reference and sum show | e2e || pass |
+| E-29 | FR-35, FR-36 | Theme Light, Dark, Follow in both Obsidian themes: grid, text and Word chrome follow; Word toolbar buttons have no Obsidian fill | e2e || pass |
+| E-30 | FR-37 | Text, sheet, PDF and Word toolbars side by side: same bar, group order and status place | e2e || pass |
+| E-31 | FR-38 | "Edit in embeds" off: no switch in `Samples.md`; on: switch shows, a CSV embed edit saves | e2e || pass |
+| E-32 | FR-39 | Fill color opens 14 named swatches with the current one ringed and focused; Red fills the cell and the bar; None removes the fill; Escape and a click outside close it | e2e || pass |
+| E-33 | FR-39 | T-21 extension: an empty color or fill removes it and keeps the cell's other formatting; palette colors get distinct names | unit || pass |
 | M-1 | — | Mobile app | — | NOT ASSESSED (desktop only so far) |
+
+0.6.0 ran on Obsidian 1.15.1 (a second instance on a scratch copy of `samples/`, CDP port 9333), with
+real mouse and keyboard input through Playwright for E-24, E-26 and E-27.
 
 Evidence: `docs/evidence/0.1.0/` (`view-*` is one per sample in a tab, `embed-*` is `Samples.md`) and
 `docs/evidence/0.3.0/` (one per editor).

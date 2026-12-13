@@ -1,10 +1,10 @@
-import { type App, Component, type TFile, setIcon } from "obsidian";
+import { type App, Component, Menu, Scope, type TFile, setIcon } from "obsidian";
 import { gunzip, listTar, listZip, previewEntry, readEntry, type Entry } from "./containers.ts";
 import { aiffToWav, officeContent, parseCsv, parseGeo, type Table } from "./extract.ts";
 import { type Kind, kindOf, langOf, mimeOf, sectionsOf } from "./formats.ts";
 import { type Detected, decodeText, hexDump, looksText, sniff, strings } from "./sniff.ts";
-import { type Ctx, showStatus } from "./ctx.ts";
-import { applyPalette, settings } from "./prefs.ts";
+import { type Ctx, showStatus, track } from "./ctx.ts";
+import { applyPalette, applyTheme, settings } from "./prefs.ts";
 import { textEditor } from "./text.ts";
 
 const MODEL_EXTS = new Set(["obj", "stl", "ply", "fbx", "dae", "3ds"]);
@@ -22,6 +22,12 @@ const PLAYS_IN_OBSIDIAN = "This plays in Obsidian. A shared page can't carry the
 export type Mode = "preview" | "edit";
 const modes = new Map<string, Mode>();
 const SAVE_DELAY = 600;
+const live = new Set<Preview>();
+
+/** Every unbox tab and embed on screen, so a setting change can reach all of them. */
+export function previews(): Preview[] {
+	return [...live];
+}
 
 export function formatSize(n: number): string {
 	const units = ["B", "KB", "MB", "GB", "TB"];
@@ -30,20 +36,40 @@ export function formatSize(n: number): string {
 	return `${i ? n.toFixed(1) : n} ${units[i]}`;
 }
 
-function header(el: HTMLElement, file: TFile, detected?: Detected): void {
+/**
+ * One row: the name, then the kind and size in quiet text, then (at the end) the mode switch and a
+ * menu with the rarely used links. The content type shows only when it overrode the extension.
+ * Returns the end group, where the mode switch goes.
+ */
+function header(el: HTMLElement, file: TFile, detected: Detected | undefined, readAs: boolean): HTMLElement {
 	const sections = sectionsOf(file.name);
-	el.createSpan({ cls: "unbox-name", text: file.name });
-	el.createSpan({ cls: "unbox-tag", text: sections.length ? sections.join(" / ") : "Not in the common formats list" });
-	el.createSpan({ cls: "unbox-tag", text: formatSize(file.stat.size) });
-	if (detected) el.createSpan({ cls: "unbox-tag", text: `Looks like: ${detected.label}` });
-	const links = el.createSpan({ cls: "unbox-links" });
 	const ext = file.extension.toLowerCase();
-	links.createEl("a", { text: `About .${ext}`, href: `https://fileinfo.com/extension/${encodeURIComponent(ext)}` });
+	el.createSpan({ cls: "unbox-name", text: file.name, attr: { title: file.path } });
+	const kind = sections.length ? sections.map((s) => s.replace(/ Files$/, "")).join(" / ") : "Other";
+	const meta = el.createSpan({ cls: "unbox-meta" });
+	meta.createSpan({ text: kind });
+	meta.createSpan({ cls: "unbox-size", text: ` · ${formatSize(file.stat.size)}` });
+	if (readAs && detected) {
+		const warn = el.createSpan({ cls: "unbox-read-as" });
+		setIcon(warn.createSpan({ attr: { "aria-hidden": "true" } }), "alert-triangle");
+		warn.createSpan({ text: `Read as ${detected.label}` });
+	}
+	const end = el.createDiv({ cls: "unbox-head-end" });
 	const issue = new URLSearchParams({
 		title: `Preview for .${ext}`,
 		body: `Format: .${ext}\nSection: ${sections.join(", ") || "-"}\nDetected: ${detected?.label ?? "-"}\nSize: ${formatSize(file.stat.size)}\n\nWhat should the preview show?\n`,
 	});
-	links.createEl("a", { text: "Suggest a better preview", href: `${ISSUES}?${issue.toString()}` });
+	const more = end.createEl("button", { cls: "clickable-icon unbox-more", attr: { type: "button", "aria-label": `About .${ext}, suggest a better preview` } });
+	setIcon(more, "info");
+	more.addEventListener("click", () => {
+		const menu = new Menu();
+		if (detected) menu.addItem((i) => i.setTitle(`Content: ${detected.label}`).setIcon("file-search").setDisabled(true));
+		menu.addItem((i) => i.setTitle(`About .${ext}`).setIcon("info").onClick(() => window.open(`https://fileinfo.com/extension/${encodeURIComponent(ext)}`)));
+		menu.addItem((i) => i.setTitle("Suggest a better preview").setIcon("message-square-plus").onClick(() => window.open(`${ISSUES}?${issue.toString()}`)));
+		const r = more.getBoundingClientRect();
+		menu.showAtPosition({ x: r.left, y: r.bottom + 4 });
+	});
+	return end;
 }
 
 function note(el: HTMLElement, text: string, warn = false): void {
@@ -62,20 +88,13 @@ function showText(c: Ctx, text: string, lang: string): void {
 		foot.appendChild(c.statusEl);
 		c.status("idle");
 	}
-	let timer = 0;
 	const editable = c.edit && !truncated;
 	const describe = () => counts?.setText(`${editor.view.state.doc.lines.toLocaleString()} lines · ${editor.view.state.doc.length.toLocaleString()} characters${truncated ? " shown" : ""}`);
-	const editor = textEditor(el, shown, lang, editable, editable ? (t) => {
-		describe();
-		c.status("dirty");
-		window.clearTimeout(timer);
-		timer = window.setTimeout(() => { timer = 0; void c.save(t).then(() => c.status("saved"), () => c.status("error")); }, SAVE_DELAY);
-	} : undefined);
+	// registered before the tracker, so the editor is destroyed after the tracker's save on close
+	c.owner.register(() => editor.view.destroy());
+	const saves = editable ? track(c, () => Promise.resolve(editor.text()), SAVE_DELAY) : undefined;
+	const editor = textEditor(el, shown, lang, editable, saves ? () => { describe(); saves.changed(); } : undefined);
 	describe();
-	c.owner.register(() => {
-		if (timer) { window.clearTimeout(timer); void c.save(editor.text()); }
-		editor.view.destroy();
-	});
 }
 
 function showBinary(c: Ctx, bytes = c.bytes): void {
@@ -311,12 +330,12 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 
 	pdf: async (c) => {
 		const pdf = await import("./pdfview.ts");
-		return c.ext === "pdf" && !c.embed ? pdf.showPdfEditor(c) : pdf.showFirstPage(c);
+		return c.ext === "pdf" && (!c.embed || c.edit) ? pdf.showPdfEditor(c) : pdf.showFirstPage(c);
 	},
 
 	sheet: async (c) => (await import("./sheet.ts")).showSheet(c),
 
-	word: async (c) => (c.embed ? RENDERERS.zip(c) : (await import("./docx.ts")).showDocx(c)),
+	word: async (c) => (c.embed && !c.edit ? RENDERERS.zip(c) : (await import("./docx.ts")).showDocx(c)),
 };
 
 function editable(kind: Kind, ext: string, bytes: Uint8Array): boolean {
@@ -328,7 +347,8 @@ function editable(kind: Kind, ext: string, bytes: Uint8Array): boolean {
 }
 
 function modeSwitch(el: HTMLElement, mode: Mode, pick: (m: Mode) => void): void {
-	const group = el.createDiv({ cls: "unbox-modes", attr: { role: "group", "aria-label": "Mode" } });
+	const group = createDiv({ cls: "unbox-modes", attr: { role: "group", "aria-label": "Mode" } });
+	el.insertBefore(group, el.querySelector(".unbox-more"));
 	for (const [m, icon, label] of [["preview", "eye", "Preview"], ["edit", "pencil", "Edit"]] as const) {
 		const b = group.createEl("button", { cls: `unbox-mode${m === mode ? " is-active" : ""}`, attr: { type: "button", "aria-pressed": String(m === mode) } });
 		setIcon(b.createSpan(), icon);
@@ -337,31 +357,35 @@ function modeSwitch(el: HTMLElement, mode: Mode, pick: (m: Mode) => void): void 
 	}
 }
 
-export async function render(app: App, file: TFile, el: HTMLElement, owner: Component, embed: boolean, redraw?: () => void): Promise<void> {
+export async function render(app: App, file: TFile, el: HTMLElement, owner: Component, embed: boolean, redraw?: () => void): Promise<Ctx | undefined> {
 	el.empty();
 	const root = embed ? el.createDiv() : el;
 	if (embed) el.addClass("unbox-embed");
 	root.addClass("unbox", embed ? "is-embed" : "is-view");
 	applyPalette(root);
+	applyTheme(root);
 	const head = root.createDiv({ cls: "unbox-head" });
 	const body = root.createDiv({ cls: "unbox-body" });
 	const ext = file.extension.toLowerCase();
 	const big = file.stat.size > MAX_READ;
 	const bytes = big ? new Uint8Array() : new Uint8Array(await app.vault.readBinary(file));
 	const detected = sniff(bytes);
-	header(head, file, detected);
 	const own = kindOf(ext);
 	let kind: Kind = detected?.kind ?? own;
 	if ((own === "model" && canParseModel(ext)) || own === "sheet" || own === "word") kind = own;
+	// the content picked another viewer than the extension (a .txt that is a PNG): say so. Containers
+	// (zip, tar, gz) are how many extensions are built, so they're not a surprise.
+	const end = header(head, file, detected, detected !== undefined && kind !== own && kind !== "zip" && kind !== "archive");
 	root.dataset.unboxKind = kind;
 	if (big && !STREAMED.includes(kind)) {
 		note(body, `The file is ${formatSize(file.stat.size)}. Files over ${formatSize(MAX_READ)} are not read, so only the format details are shown.`);
-		return;
+		return undefined;
 	}
-	const canEdit = !embed && editable(kind, ext, bytes);
-	const mode: Mode = canEdit ? (modes.get(file.path) ?? (kind === "pdf" ? "edit" : "preview")) : "preview";
-	const statusEl = head.createSpan({ cls: "unbox-status", attr: { "aria-live": "polite" } });
-	if (canEdit && redraw) modeSwitch(head, mode, (m) => { modes.set(file.path, m); redraw(); });
+	const canEdit = (!embed || settings.editInEmbeds) && editable(kind, ext, bytes);
+	const mode: Mode = canEdit ? (modes.get(file.path) ?? settings.defaultMode) : "preview";
+	const statusEl = createSpan({ cls: "unbox-status", attr: { "aria-live": "polite" } });
+	end.prepend(statusEl);
+	if (canEdit && redraw) modeSwitch(end, mode, (m) => { modes.set(file.path, m); redraw(); });
 	const c: Ctx = {
 		app, file, ext, bytes, body, owner, detected, embed,
 		edit: mode === "edit",
@@ -381,16 +405,58 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 		note(body, `Could not open this as ${detected?.label ?? `.${ext}`}: ${e instanceof Error ? e.message : String(e)}`, true);
 		showBinary(c);
 	}
+	return c;
 }
 
 export class Preview extends Component {
 	private current?: Component;
+	private ctx?: Ctx;
 	constructor(private app: App, private file: TFile, private el: HTMLElement, private embed: boolean) { super(); }
-	onload(): void { void this.draw(); }
+
+	onload(): void {
+		live.add(this);
+		this.register(() => live.delete(this));
+		// While focus is in the editor, a key scope of its own takes Cmd/Ctrl+S, B and I before
+		// Obsidian's global hotkeys (Save, Toggle bold, Toggle italic) do. Tabs and embeds alike.
+		const scope = new Scope(this.app.scope);
+		for (const key of ["s", "b", "i"]) scope.register(["Mod"], key, () => {
+			const run = key === "s" ? this.ctx?.saveNow : this.ctx?.keys?.[key];
+			if (!run) return true;
+			void run();
+			return false;
+		});
+		let active = false;
+		const leave = () => { if (active) this.app.keymap.popScope(scope); active = false; };
+		this.registerDomEvent(this.el, "focusin", () => { if (!active) this.app.keymap.pushScope(scope); active = true; });
+		this.registerDomEvent(this.el, "focusout", (e) => { if (!this.el.contains(e.relatedTarget as Node | null)) leave(); });
+		this.register(leave);
+		void this.draw();
+	}
+
+	/** Saves the editor's unsaved changes; false when this file has no editor open. */
+	save(): boolean {
+		if (!this.ctx?.saveNow) return false;
+		void this.ctx.saveNow();
+		return true;
+	}
+
+	/** Whether this preview holds the element, for the Save file command. */
+	holds(el: Element | null): boolean {
+		return el !== null && this.el.contains(el);
+	}
+
+	retheme(): void {
+		const root = this.el.hasClass("unbox") ? this.el : this.el.querySelector<HTMLElement>(":scope > .unbox");
+		if (root) applyTheme(root);
+		this.ctx?.retheme?.();
+	}
+
 	async draw(): Promise<void> {
+		this.ctx = undefined;
 		if (this.current) this.removeChild(this.current);
 		const inner = this.addChild(new Component());
 		this.current = inner;
-		await render(this.app, this.file, this.el, inner, this.embed, () => void this.draw());
+		const ctx = await render(this.app, this.file, this.el, inner, this.embed, () => void this.draw());
+		if (this.current === inner) this.ctx = ctx;
 	}
 }
