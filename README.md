@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-    <img src="docs/assets/logo-light.svg" alt="unbox" width="200" height="64">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/assets/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/assets/logo-light.svg" alt="unbox" width="200" height="64">
   </picture>
 </h1>
 
@@ -12,7 +12,7 @@
 
 <p align="center"><a href="https://th3r-dev.github.io/unbox/">Website</a> · <a href="https://github.com/th3r-dev/unbox/releases/latest">Latest release</a></p>
 
-<p align="center"><img src="docs/assets/social-preview.png" alt="unbox previews a SQL file with rainbow syntax, a 3D model and an audio waveform inside Obsidian" width="720"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/assets/social-preview.png" alt="unbox previews a SQL file with rainbow syntax, a 3D model and an audio waveform inside Obsidian" width="720"></p>
 
 Preview the common file formats in Obsidian, and edit text, PDF, spreadsheets and Word documents.
 Open a file from the file list, or embed it in a note:
@@ -80,9 +80,9 @@ Two commands make new files: **Create a new PDF** and **Create a new spreadsheet
 
 | | |
 |---|---|
-| ![SQL with rainbow indents and syntax colors](docs/evidence/0.3.0/01-sql-preview.png) | ![A 3D model you can turn](docs/evidence/0.1.0/view-05-mushroom-fbx.png) |
-| ![PDF page editor](docs/evidence/0.3.1/02-pdf-text-toggle.png) | ![Spreadsheet editor with Save and the Unsaved chip](docs/evidence/0.3.1/03-sheet-unsaved.png) |
-| ![Audio waveform player](docs/evidence/0.3.0/11-audio.png) | ![Settings page with the unbox logo](docs/evidence/0.4.0/01-settings-logo.png) |
+| ![SQL with rainbow indents and syntax colors](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.3.0/01-sql-preview.png) | ![A 3D model you can turn](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.1.0/view-05-mushroom-fbx.png) |
+| ![PDF page editor](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.3.1/02-pdf-text-toggle.png) | ![Spreadsheet editor with Save and the Unsaved chip](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.3.1/03-sheet-unsaved.png) |
+| ![Audio waveform player](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.3.0/11-audio.png) | ![Settings page with the unbox logo](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.4.0/01-settings-logo.png) |
 
 Inside Obsidian, the unbox mark is the tab icon for every file it opens and heads its settings page.
 

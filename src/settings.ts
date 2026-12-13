@@ -31,8 +31,12 @@ export class UnboxSettingTab extends PluginSettingTab {
 				searchable: false,
 				render: (setting) => {
 					setting.settingEl.addClass("unbox-brand");
-					setIcon(setting.settingEl.createDiv({ cls: "unbox-brand-mark" }), MARK_ICON);
-					setting.settingEl.prepend(setting.settingEl.lastElementChild as HTMLElement);
+					// render runs again on every refresh with the same settingEl: add the mark once
+					if (!setting.settingEl.querySelector(".unbox-brand-mark")) {
+						const mark = setting.settingEl.createDiv({ cls: "unbox-brand-mark" });
+						setIcon(mark, MARK_ICON);
+						setting.settingEl.prepend(mark);
+					}
 					setting.nameEl.setText("unbox");
 					setting.descEl.setText(`Version ${this.host.manifest.version}. Preview 210 file types, and edit text, PDF, spreadsheets, Word documents and images.`);
 				},

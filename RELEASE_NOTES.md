@@ -1,8 +1,8 @@
-## 0.5.2
+## 0.5.3
 
-- **3D models stay offline.** An FBX, DAE or 3DS file can point to textures by URL or path. unbox
-  used to let three.js load those, so a model could make a network request when you opened it. Now
-  only textures inside the file load, and the rest show as blank.
-- **Privacy and permissions** in the README says what unbox does with the network, the vault file
-  list, the clipboard and the bundled WebAssembly.
-- **CONTRIBUTING.md** says how to report a format and send a change.
+- **One logo in settings.** The unbox mark at the top of the settings tab was added again every time
+  the tab refreshed, for example on reopening it or changing the palette, so it repeated. It now
+  shows once.
+- **README images load in Obsidian.** The logo and screenshots in the community plugin browser used
+  relative paths, which Obsidian can't resolve, so they showed as broken images. They now point to
+  GitHub directly.
