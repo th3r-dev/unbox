@@ -1,17 +1,11 @@
-## 0.5.0
+## 0.5.1
 
-unbox embeds now work in notes shared with Share Note, including on a self-hosted Share Note server.
+Fixes from the Obsidian community review. Nothing changes in how unbox looks or works.
 
-- **Shared pages keep the layout.** Each embed's header and preview stay together in their box, with
-  the palette colors and the same height limit as in Obsidian.
-- **Drawn previews become pictures.** 3D models, TGA and TIFF images, audio waveforms, video, fonts
-  and icons can't run on a shared page, so unbox leaves a still image of each one, which Share Note
-  uploads. In Obsidian nothing changes.
-- **No more refused uploads or folder paths.** Video and icon embeds used to give "415 Unsupported
-  media type" and put the file's full folder path from your computer into the shared page. They now
-  load from memory, so nothing is refused and no path is published.
-- **Thumbnails in Office files** (the picture of a .docx) now show on shared pages.
-- **Compatibility test.** `npm run test:share-note` shares a note to a Share Note server and checks
-  the result; `test/share-note/README.md` says how to run it.
-
-Known limits: audio and video still only play in Obsidian; a shared page shows a picture and says so.
+- **No script elements.** The bundled React could add `<script>` tags to load code at runtime. unbox
+  never used that, and the build now removes it. The build also fails if `main.js` would ever create a
+  `<script>` element again.
+- **Simpler CSS.** The toolbar dividers no longer use `:has`, and hiding live previews on Share Note
+  pages no longer needs `!important`.
+- **Obsidian helpers.** Still images for videos and fonts are drawn on canvases made with Obsidian's
+  `createEl`.

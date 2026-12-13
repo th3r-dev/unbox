@@ -145,7 +145,7 @@ function stillFrom(c: Ctx, el: HTMLImageElement | HTMLVideoElement, text?: strin
 	const w = el instanceof HTMLVideoElement ? el.videoWidth : el.naturalWidth;
 	const h = el instanceof HTMLVideoElement ? el.videoHeight : el.naturalHeight;
 	if (!w || !h) return;
-	const canvas = c.body.doc.createElement("canvas");
+	const canvas = createEl("canvas");
 	canvas.width = w;
 	canvas.height = h;
 	canvas.getContext("2d")?.drawImage(el, 0, 0);
@@ -237,7 +237,7 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 		const lines = [[48, "Aa Bb Cc"], [28, "The quick brown fox jumps over the lazy dog"], [18, "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 !?&@"], [14, "Sphinx of black quartz, judge my vow."]] as const;
 		for (const [size, text] of lines) box.createDiv({ text, cls: `unbox-font-${size}` });
 		if (c.embed) {
-			const canvas = c.body.doc.createElement("canvas");
+			const canvas = createEl("canvas");
 			const g = canvas.getContext("2d");
 			if (g) {
 				const scale = 2;

@@ -42,6 +42,23 @@ const harfbuzz = {
 	},
 };
 
+const SCRIPT_EL = /\b[\w$]+\.createElement\(\s*["'`]script["'`]\s*\)/g;
+const noScriptResources = {
+	name: "react-dom-without-script-resources",
+	setup(build) {
+		build.onLoad({ filter: /react-dom[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/ }, (args) => {
+			const src = readFileSync(args.path, "utf8");
+			if (!src.match(SCRIPT_EL)) throw new Error(`react-dom script patch no longer matches ${args.path}`);
+			return { contents: src.replace(SCRIPT_EL, '(() => { throw new Error("unbox: script resources are disabled"); })()'), loader: "js" };
+		});
+		build.onEnd((result) => {
+			if (result.errors.length) return;
+			const hits = readFileSync("main.js", "utf8").match(/createElement\(\s*["'`]script["'`]\s*\)/g);
+			if (hits) result.errors.push({ text: `main.js creates <script> elements (${hits.length}x); the Obsidian review rejects that` });
+		});
+	},
+};
+
 const styles = {
 	name: "styles",
 	setup(build) {
@@ -68,7 +85,7 @@ const ctx = await esbuild.context({
 	outfile: "main.js",
 	define: { "process.env.NODE_ENV": prod ? '"production"' : '"development"' },
 	loader: { ".wasm": "binary", ".woff2": "dataurl", ".woff": "dataurl", ".ttf": "dataurl", ".png": "dataurl", ".svg": "dataurl" },
-	plugins: [trimAudio, nodeStubs, harfbuzz, styles],
+	plugins: [trimAudio, nodeStubs, harfbuzz, noScriptResources, styles],
 });
 if (prod) {
 	const result = await ctx.rebuild();
