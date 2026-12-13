@@ -357,13 +357,16 @@ function modeSwitch(el: HTMLElement, mode: Mode, pick: (m: Mode) => void): void 
 	}
 }
 
-/** The viewer for a file: what its content is, unless the extension's own editor can take it. */
-function viewerKind(ext: string, own: Kind, bytes: Uint8Array, detected: Detected | undefined): { kind: Kind; codeNotVideo: boolean } {
-	if ((own === "model" && canParseModel(ext)) || own === "sheet" || own === "word") return { kind: own, codeNotVideo: false };
-	const kind = detected?.kind ?? own;
+/** The viewer for a file, and how the header names it: what its content is, unless the extension's own editor can take it. */
+function viewerChoice(file: TFile, ext: string, bytes: Uint8Array, detected: Detected | undefined): { kind: Kind; sections: string[]; readAs: boolean } {
+	const own = kindOf(ext);
+	if ((own === "model" && canParseModel(ext)) || own === "sheet" || own === "word") return { kind: own, sections: sectionsOf(file.name), readAs: false };
+	const found = detected?.kind ?? own;
 	// .ts is both a video (MPEG transport stream, caught by sniff) and TypeScript: text is code
-	const codeNotVideo = kind === "media" && !detected && looksText(bytes);
-	return { kind: codeNotVideo ? "auto" : kind, codeNotVideo };
+	if (found === "media" && !detected && looksText(bytes)) return { kind: "auto", sections: ["Developer Files"], readAs: false };
+	// the content picked another viewer than the extension (a .txt that is a PNG): say so. Containers
+	// (zip, tar, gz) are how many extensions are built, so they're not a surprise.
+	return { kind: found, sections: sectionsOf(file.name), readAs: detected !== undefined && found !== own && found !== "zip" && found !== "archive" };
 }
 
 export async function render(app: App, file: TFile, el: HTMLElement, owner: Component, embed: boolean, redraw?: () => void): Promise<Ctx | undefined> {
@@ -379,11 +382,8 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 	const big = file.stat.size > MAX_READ;
 	const bytes = big ? new Uint8Array() : new Uint8Array(await app.vault.readBinary(file));
 	const detected = sniff(bytes);
-	const own = kindOf(ext);
-	const { kind, codeNotVideo } = viewerKind(ext, own, bytes, detected);
-	// the content picked another viewer than the extension (a .txt that is a PNG): say so. Containers
-	// (zip, tar, gz) are how many extensions are built, so they're not a surprise.
-	const end = header(head, file, codeNotVideo ? ["Developer Files"] : sectionsOf(file.name), detected, detected !== undefined && kind !== own && kind !== "zip" && kind !== "archive");
+	const { kind, sections, readAs } = viewerChoice(file, ext, bytes, detected);
+	const end = header(head, file, sections, detected, readAs);
 	root.dataset.unboxKind = kind;
 	if (big && !STREAMED.includes(kind)) {
 		note(body, `The file is ${formatSize(file.stat.size)}. Files over ${formatSize(MAX_READ)} are not read, so only the format details are shown.`);
