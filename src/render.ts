@@ -333,6 +333,14 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 		return c.ext === "pdf" && (!c.embed || c.edit) ? pdf.showPdfEditor(c) : pdf.showFirstPage(c);
 	},
 
+	cad: async (c) => {
+		if (c.ext === "dxf" && looksText(c.bytes)) return (await import("./cad.ts")).showCad(c);
+		note(c.body, c.ext === "dwg"
+			? "DWG is AutoCAD's closed format, so unbox can't draw it. Save it as DXF (AutoCAD, LibreCAD and the free ODA File Converter can) to view and edit it here."
+			: "This is a binary DXF. Save it as ASCII DXF to view and edit it here.");
+		showBinary(c);
+	},
+
 	sheet: async (c) => (await import("./sheet.ts")).showSheet(c),
 
 	word: async (c) => (c.embed && !c.edit ? RENDERERS.zip(c) : (await import("./docx.ts")).showDocx(c)),
@@ -341,6 +349,7 @@ const RENDERERS: Record<Kind, (c: Ctx) => Promise<void> | void> = {
 function editable(kind: Kind, ext: string, bytes: Uint8Array): boolean {
 	if (kind === "sheet") return WRITABLE_SHEETS.has(ext);
 	if (kind === "pdf") return ext === "pdf";
+	if (kind === "cad") return ext === "dxf" && looksText(bytes);
 	if (kind === "word" || kind === "csv" || kind === "html") return true;
 	if (kind === "auto") return looksText(bytes) && !(bytes[0] === 0xff && bytes[1] === 0xfe) && !(bytes[0] === 0xfe && bytes[1] === 0xff);
 	return false;
@@ -360,13 +369,23 @@ function modeSwitch(el: HTMLElement, mode: Mode, pick: (m: Mode) => void): void 
 /** The viewer for a file, and how the header names it: what its content is, unless the extension's own editor can take it. */
 function viewerChoice(file: TFile, ext: string, bytes: Uint8Array, detected: Detected | undefined): { kind: Kind; sections: string[]; readAs: boolean } {
 	const own = kindOf(ext);
-	if ((own === "model" && canParseModel(ext)) || own === "sheet" || own === "word") return { kind: own, sections: sectionsOf(file.name), readAs: false };
+	if ((own === "model" && canParseModel(ext)) || own === "sheet" || own === "word" || own === "cad") return { kind: own, sections: sectionsOf(file.name), readAs: false };
 	const found = detected?.kind ?? own;
 	// .ts is both a video (MPEG transport stream, caught by sniff) and TypeScript: text is code
 	if (found === "media" && !detected && looksText(bytes)) return { kind: "auto", sections: ["Developer Files"], readAs: false };
 	// the content picked another viewer than the extension (a .txt that is a PNG): say so. Containers
 	// (zip, tar, gz) are how many extensions are built, so they're not a surprise.
 	return { kind: found, sections: sectionsOf(file.name), readAs: detected !== undefined && found !== own && found !== "zip" && found !== "archive" };
+}
+
+/** The mode a file opens in: the one last picked for it, else the default; a drawing's editor stays closed until Edit is picked. */
+async function saveFile(app: App, file: TFile, data: string | Uint8Array): Promise<void> {
+	if (typeof data === "string") await app.vault.modify(file, data);
+	else await app.vault.modifyBinary(file, data.slice().buffer);
+}
+
+function openMode(path: string, kind: Kind): Mode {
+	return modes.get(path) ?? (kind === "cad" ? "preview" : settings.defaultMode);
 }
 
 export async function render(app: App, file: TFile, el: HTMLElement, owner: Component, embed: boolean, redraw?: () => void): Promise<Ctx | undefined> {
@@ -390,17 +409,14 @@ export async function render(app: App, file: TFile, el: HTMLElement, owner: Comp
 		return undefined;
 	}
 	const canEdit = (!embed || settings.editInEmbeds) && editable(kind, ext, bytes);
-	const mode: Mode = canEdit ? (modes.get(file.path) ?? settings.defaultMode) : "preview";
+	const mode: Mode = canEdit ? openMode(file.path, kind) : "preview";
 	const statusEl = createSpan({ cls: "unbox-status", attr: { "aria-live": "polite" } });
 	end.prepend(statusEl);
 	if (canEdit && redraw) modeSwitch(end, mode, (m) => { modes.set(file.path, m); redraw(); });
 	const c: Ctx = {
 		app, file, ext, bytes, body, owner, detected, embed,
 		edit: mode === "edit",
-		save: async (data) => {
-			if (typeof data === "string") await app.vault.modify(file, data);
-			else await app.vault.modifyBinary(file, data.slice().buffer);
-		},
+		save: (data) => saveFile(app, file, data),
 		statusEl,
 		status: (state, text) => showStatus(statusEl, state, text),
 	};

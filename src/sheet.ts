@@ -1,6 +1,5 @@
-import { type Component, setIcon } from "obsidian";
 import { canWrite, columnName } from "./book.ts";
-import { type Ctx, button, dockStatus, group, toolbar, track } from "./ctx.ts";
+import { type Ctx, button, colorButton, dockStatus, group, toolbar, track } from "./ctx.ts";
 import { paletteColors } from "./prefs.ts";
 import { type Grid, type Pos, type Range, type StylePatch, colorName, moveIn, openGrid, parseTsv, rangeOf, rangeRef, sumCount, toTsv } from "./grid.ts";
 
@@ -312,8 +311,8 @@ export async function showSheet(c: Ctx): Promise<void> {
 		const fmtButtons = [
 			button(fmt, "bold", `Bold (Ctrl/Cmd+B)${why}`, () => format({ bold: !grid.view(s, anchor[0], anchor[1]).style?.bold })),
 			button(fmt, "italic", `Italic (Ctrl/Cmd+I)${why}`, () => format({ italic: !grid.view(s, anchor[0], anchor[1]).style?.italic })),
-			colorButton(c.owner, fmt, "baseline", `Text color${why}`, "#d14343", (color) => format({ color })),
-			colorButton(c.owner, fmt, "paint-bucket", `Fill color${why}`, "#ffeeb3", (fill) => format({ fill })),
+			colorButton(c.owner, fmt, { icon: "baseline", label: `Text color${why}`, initial: "#d14343", pick: (color) => format({ color }), rows: swatchRows }),
+			colorButton(c.owner, fmt, { icon: "paint-bucket", label: `Fill color${why}`, initial: "#ffeeb3", pick: (fill) => format({ fill }), rows: swatchRows }),
 			button(fmt, "remove-formatting", `Clear formatting${why}`, () => format(null)),
 		];
 		if (!grid.styled) for (const b of fmtButtons) b.disabled = true;
@@ -340,59 +339,4 @@ const BASIC_COLORS: [string, string][] = [
 	["Yellow", "#f2c200"], ["Green", "#3c9a4a"], ["Blue", "#2f6fd1"], ["Purple", "#8a4bd1"],
 ];
 
-/**
- * A toolbar button that opens a small swatch popover (basic colors, the unbox palette, a custom
- * pick and None). The bar under the icon shows the last color; None ("") removes it.
- */
-function colorButton(owner: Component, parent: HTMLElement, icon: string, label: string, initial: string, pick: (hex: string) => void): HTMLButtonElement {
-	let current = initial;
-	let pop: HTMLElement | undefined;
-	const input = parent.createEl("input", { cls: "unbox-color-input", type: "color", attr: { tabindex: "-1", "aria-hidden": "true" } });
-	input.value = initial;
-	const swatch = createSpan({ cls: "unbox-color-bar" });
-	const use = (hex: string) => {
-		if (hex) { current = hex; input.value = hex; swatch.setCssProps({ "--unbox-swatch": hex }); }
-		close();
-		pick(hex);
-	};
-	input.addEventListener("change", () => use(input.value));
-	const close = () => { pop?.remove(); pop = undefined; b.setAttribute("aria-expanded", "false"); };
-	const outside = (e: PointerEvent) => { if (pop && !pop.contains(e.target as Node) && !b.contains(e.target as Node)) close(); };
-	const open = () => {
-		pop = activeDocument.body.createDiv({ cls: "unbox-color-pop", attr: { role: "dialog", "aria-label": label } });
-		pop.createDiv({ cls: "unbox-color-title", text: label.replace(/ \(.*$/, "") });
-		const row = (colors: [string, string][]) => {
-			const grid = pop?.createDiv({ cls: "unbox-color-grid" });
-			for (const [name, hex] of colors) {
-				const s = grid?.createEl("button", { cls: "unbox-swatch-button", attr: { type: "button", "aria-label": name, title: name, "aria-pressed": String(hex === current) } });
-				s?.setCssProps({ "--unbox-swatch": hex });
-				s?.addEventListener("click", () => use(hex));
-			}
-		};
-		row(BASIC_COLORS);
-		row(paletteColors().map((hex) => [colorName(hex), hex]));
-		const foot = pop.createDiv({ cls: "unbox-color-foot" });
-		const action = (iconName: string, text: string, run: () => void) => {
-			const a = foot.createEl("button", { cls: "unbox-color-action", attr: { type: "button" } });
-			setIcon(a.createSpan({ attr: { "aria-hidden": "true" } }), iconName);
-			a.createSpan({ text });
-			a.addEventListener("click", run);
-		};
-		action("pipette", "Custom", () => { close(); input.click(); });
-		action("ban", "None", () => use(""));
-		pop.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); close(); b.focus(); } });
-		const r = b.getBoundingClientRect();
-		const w = activeWindow.innerWidth;
-		pop.setCssProps({ "--unbox-pop-x": `${Math.min(r.left, w - 240)}px`, "--unbox-pop-y": `${r.bottom + 4}px` });
-		b.setAttribute("aria-expanded", "true");
-		(pop.querySelector<HTMLElement>("[aria-pressed=true]") ?? pop.querySelector<HTMLElement>("button"))?.focus();
-	};
-	const b = button(parent, icon, label, () => (pop ? close() : open()));
-	b.setAttribute("aria-haspopup", "dialog");
-	b.addClass("unbox-color-button");
-	b.appendChild(swatch);
-	swatch.setCssProps({ "--unbox-swatch": initial });
-	owner.registerDomEvent(activeDocument, "pointerdown", outside, { capture: true });
-	owner.register(close);
-	return b;
-}
+const swatchRows = (): [string, string][][] => [BASIC_COLORS, paletteColors().map((hex) => [colorName(hex), hex])];

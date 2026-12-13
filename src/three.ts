@@ -19,6 +19,13 @@ function meshOf(geometry: THREE.BufferGeometry): THREE.Object3D {
 	return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: vertexColors ? 0xffffff : 0x9aa5b1, vertexColors, roughness: 0.6 }));
 }
 
+/** STL triangles with normals worked out from the triangles: many exporters write every facet normal as 0 0 0. */
+export function stlGeometry(bytes: Uint8Array): THREE.BufferGeometry {
+	const geometry = new STLLoader(offline).parse(buffer(bytes));
+	geometry.computeVertexNormals();
+	return geometry;
+}
+
 const IN_MEMORY = /^(blob|data):/i;
 const EMPTY_IMAGE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
@@ -31,7 +38,7 @@ offline.setURLModifier(offlineUrl);
 
 const PARSERS: Record<string, (b: Uint8Array) => THREE.Object3D> = {
 	obj: (b) => new OBJLoader(offline).parse(text(b)),
-	stl: (b) => meshOf(new STLLoader(offline).parse(buffer(b))),
+	stl: (b) => meshOf(stlGeometry(b)),
 	ply: (b) => meshOf(new PLYLoader(offline).parse(buffer(b))),
 	fbx: (b) => new FBXLoader(offline).parse(buffer(b), ""),
 	dae: (b) => new ColladaLoader(offline).parse(text(b), "")?.scene ?? new THREE.Group(),
