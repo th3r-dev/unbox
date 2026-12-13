@@ -620,7 +620,7 @@ export function setLayer(d: Dxf, i: number, layer: string): Dxf {
 /** Non-ASCII as \U+XXXX, which every DXF version reads in any code page; MTEXT also escapes its own syntax. */
 export function encodeText(s: string, mtext: boolean): string {
 	const t = mtext ? s.replaceAll("\\", String.raw`\\`).replace(/[{}]/g, (c) => `\\${c}`).replace(/\r?\n/g, String.raw`\P`) : s.replace(/\r?\n/g, " ");
-	return t.replace(/[^\x20-\x7e]/g, (c) => `\\U+${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`);
+	return t.replace(/[^\x20-\x7e]/g, (c) => String.raw`\U+${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`);
 }
 
 export function setText(d: Dxf, i: number, text: string): Dxf {

@@ -75,7 +75,7 @@ class TextPrompt extends Modal {
 
 /** A DXF drawing: pan and zoom, layers to show or hide, and in Edit mode drawing tools that save into the file. */
 export function showCad(c: Ctx): void {
-	new CadView(c);
+	new CadView(c).show();
 }
 
 class CadView {
@@ -83,7 +83,7 @@ class CadView {
 	private readonly c: Ctx;
 	private readonly edit: boolean;
 	private readonly uid = `unbox-cad-${Math.random().toString(36).slice(2, 8)}`;
-	private undo: string[][] = [];
+	private readonly undo: string[][] = [];
 	private redo: string[][] = [];
 	private tool: Tool = "select";
 	private sel: number | undefined;
@@ -147,6 +147,9 @@ class CadView {
 			this.dark = activeDocument.body.hasClass("theme-dark");
 			this.draw();
 		};
+	}
+
+	show(): void {
 		this.draw();
 		this.fit();
 	}
