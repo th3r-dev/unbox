@@ -5,3 +5,5 @@ main.js
 data.json
 styles.css
 .tmp/
+rel/
+samples/.obsidian/

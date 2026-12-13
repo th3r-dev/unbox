@@ -18,7 +18,13 @@ export const PALETTES: Palette[] = [
 	},
 ];
 
+export type EditorTheme = "auto" | "light" | "dark";
+
 export interface Settings {
+	defaultMode: "edit" | "preview";
+	autosave: boolean;
+	editInEmbeds: boolean;
+	editorTheme: EditorTheme;
 	lineNumbers: boolean;
 	rainbowIndent: boolean;
 	rainbowBrackets: boolean;
@@ -30,6 +36,10 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
+	defaultMode: "edit",
+	autosave: true,
+	editInEmbeds: false,
+	editorTheme: "auto",
 	lineNumbers: true,
 	rainbowIndent: true,
 	rainbowBrackets: true,
@@ -50,3 +60,14 @@ export function applyPalette(el: HTMLElement): void {
 	paletteColors().forEach((c, i) => el.style.setProperty(`--bs-c${i}`, c));
 }
 
+
+/** The light or dark mode editors use: the setting, or Obsidian's own mode on Follow Obsidian. */
+export function isDark(): boolean {
+	return settings.editorTheme === "auto" ? activeDocument.body.hasClass("theme-dark") : settings.editorTheme === "dark";
+}
+
+/** Forced themes set Obsidian's color variables on the element itself (Obsidian sets them on body). */
+export function applyTheme(el: HTMLElement): void {
+	el.toggleClass("unbox-light", settings.editorTheme === "light");
+	el.toggleClass("unbox-dark", settings.editorTheme === "dark");
+}
