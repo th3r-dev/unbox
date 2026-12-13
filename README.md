@@ -50,6 +50,7 @@ still opens as a ZIP.
 | ZIP-based files (zip, apk, jar, xpi, crx, ipa, sketch, pages, key, numbers, pkpass…) | Preview image if there is one, then the files inside |
 | tar, tar.gz, gz | The files inside, or the unpacked text |
 | OBJ, STL, FBX, DAE, 3DS, PLY | A 3D view you can turn and zoom |
+| DXF (CAD drawings) | The drawing with its layers, colors, blocks, hatches and text. Pan, zoom and hide layers. **Edit** to draw, move, recolor and delete |
 | TIFF, TGA | The image |
 | ICO, CUR, HEIC | The image, when the app can draw it |
 | AIFF, WMA and other audio | A waveform you can play and click to seek |
@@ -86,6 +87,12 @@ you didn't save, and says so.
   aren't computed here: a formula you type shows until a spreadsheet app opens the file. .xlsm, .xls
   and .ods save cell values only.
 - **Word**: the Word editor's own toolbar, with the save status and Save next to it.
+- **DXF drawings** open in Preview; pick **Edit** to change one. Select (V), Line (L), Rectangle (R),
+  Circle (C) and Text (T) are in the toolbar, with a color (from AutoCAD's colors, or ByLayer) and the
+  layer new shapes go on. Click a shape to select it, drag to move it, Delete to remove it,
+  double-click text to change it, Shift keeps a line or move straight, Esc stops. Only what you change
+  is rewritten: everything else in the file stays byte for byte. DWG is a closed format, so unbox
+  asks you to save it as DXF first.
 - **Images** (png, jpg, webp): run **Edit image** from the command palette or the file menu to crop,
   turn, flip or zoom, then save over the file or as a copy.
 

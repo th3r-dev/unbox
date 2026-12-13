@@ -26,6 +26,7 @@
 ![[nestest.nes]]
 ## CAD Files
 ![[colored.stl]]
+![[floor-plan.dxf]]
 ## GIS Files
 ![[gpx-sample.gpx]]
 ## Web Files

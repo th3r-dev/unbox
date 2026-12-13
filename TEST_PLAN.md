@@ -63,6 +63,21 @@ driven over CDP. Each sample was opened in a tab, and `Samples.md` shows all of 
 | E-38 | FR-46 | Open audio files here on: a 2 s stereo tone as MP3, M4A, FLAC, OGG, Opus, WAV, AIFF and WMA, plus `sample.aif` as MP3: each draws a waveform and plays (0:00 → 0:01). AIFF and WMA, on the bundled decoders, show 44.1 kHz | e2e || pass |
 | E-39 | FR-47 | None of the audio files in E-38 says "Read as …"; a PNG saved as `mislabeled.txt` still says "Read as PNG image" | e2e || pass |
 | T-2 | FR-41, FR-42 | (extended) `rs`, `go` and `rb` register; mp3, wav, flac, ogg, m4a and opus are media; `langOf("rs")` is rust and `langOf("ts")` typescript | unit || pass |
+| E-40 | FR-49, FR-51 | `floor-plan.dxf` opens in Preview with no toolbar: 19 shapes, 4 chairs and the dimension drawn as blocks (5 `use`), info line "19 shapes · 9200 × 6920 mm" | e2e || pass |
+| E-41 | FR-50 | Wheel zooms, drag pans, double-click restores the first view; hiding FURNITURE drops 19 shapes to 12 and showing it brings them back | e2e || pass |
+| E-42 | FR-52 | Edit on a copy: toolbar shows; L draws a line; Select picks it ("LINE on layer 0"); dragging moves it to y = 1400 exactly; Red and layer DOORS apply to it | e2e || pass |
+| E-43 | FR-52 | Rectangle, circle and text (Thai) add 4 shapes in all; Delete removes the circle, Cmd+Z brings it back, Cmd+Shift+Z removes it again | e2e || pass |
+| E-44 | FR-53 | Save: status says Saved; ezdxf `recover` audits the file with 0 errors and 0 fixes; a diff with the original shows only `$HANDSEED` changed and the new entities added | e2e || pass |
+| E-45 | FR-54 | `house.dwg` says DWG is closed and names three converters, then shows the file details | e2e || pass |
+| E-46 | FR-49 | `Samples.md` embeds `floor-plan.dxf` as a drawing, no toolbar; dark theme draws color 7 white and lightens pure blue | e2e || pass |
+| T-25 | FR-48 | An ASCII STL with 0 0 0 normals gets unit normals from its triangles | unit || pass |
+| T-26 | FR-53 | A DXF saves back byte for byte (LF and CRLF); the sample reads 19 entities, its layers and CHAIR block, and every entity draws | unit || pass |
+| T-27 | FR-49 | Bulges, arcs (also across 0°), full circles, B-splines (end points, middle) and fit-point curves give the right path | unit || pass |
+| T-28 | FR-49 | ACI table, nearest ACI, ByLayer, ByBlock, layer off; legible colors per theme | unit || pass |
+| T-29 | FR-49 | MTEXT formatting, stacked fractions, escaped braces, %% codes and `\U+` escapes read as plain text | unit || pass |
+| T-30 | FR-52, FR-53 | Move changes 4 lines for a line, runs the other way for a mirrored circle, carries attributes; delete takes vertices; color, layer and long MTEXT (3/3/1 chunks) edit one record | unit || pass |
+| T-31 | FR-53 | New entities: handle from `$HANDSEED` and seed bumped, owner and subclass markers on R2000+; R12 rectangle is POLYLINE + 4 VERTEX + SEQEND with no handle | unit || pass |
+| T-32 | FR-53 | A cp1252 byte (é) survives an edit elsewhere; such a file isn't read as UTF-8 | unit || pass |
 | M-1 | — | Mobile app | — | NOT ASSESSED (desktop only so far) |
 
 0.6.0 ran on Obsidian 1.15.1 (a second instance on a scratch copy of `samples/`, CDP port 9333), with
