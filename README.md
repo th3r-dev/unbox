@@ -130,6 +130,25 @@ version and opens the `dev` → `main` pull request, and merging that PR publish
   audio [audiojs](https://github.com/audiojs/audio)'s decoder and syntax colors
   [rainbow-code](https://www.npmjs.com/package/rainbow-code).
 
+## Privacy and permissions
+
+The Obsidian review lists what a plugin's code can reach. This is what unbox does with each.
+
+- **Network.** unbox sends nothing and loads nothing from the internet. The `fetch` calls in
+  `main.js` belong to the libraries: three.js and the WebAssembly decoders use them to read data
+  already in memory. Textures that a 3D model points to by URL or path are replaced with a blank
+  image, so a model in your vault can't make a request. **About .ext**, **Suggest a better
+  preview** and the palette links in Settings are plain links that open in your browser when you
+  click them.
+- **Vault file list.** Only **Insert pages from another PDF** reads the list of files in the vault,
+  to show the PDFs you can pick from.
+- **Clipboard.** Only the Word editor uses the clipboard, for copy, cut and paste while you edit.
+- **WebAssembly and base64.** The text shaper used by the Word editor (HarfBuzz) and the audio
+  decoders for MP3, FLAC, Opus, Vorbis, AAC and WMA are WebAssembly, bundled into `main.js` as base64. They
+  are part of the npm packages listed in `package-lock.json`. None is downloaded at runtime.
+- **Vault writes.** unbox writes a file only when you edit it, save it, or run one of the commands
+  that create a PDF, a spreadsheet or an edited image.
+
 ## License
 
 [MIT](LICENSE). The sample files in `samples/` keep their own licenses, listed in [`samples/README.md`](samples/README.md).
