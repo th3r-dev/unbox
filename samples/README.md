@@ -32,5 +32,6 @@ made in Blender from `source/mushroom.py`.
 | Compressed Files | `left-pad.tar.gz` | GitHub archive of left-pad/left-pad | WTFPL |
 | Disk Image Files | `ipxe.iso` | boot.ipxe.org | GPL-2.0 |
 | Developer Files | `ffc.cpp` | file-format-commons | CC0 |
+| Developer Files | `code/hello.*`: JavaScript, TypeScript, Python, Java, C#, C, Go, Rust, Kotlin, Swift, PHP, Ruby, Shell, SQL | written here; each counts the words in one sentence and prints the three most common | same as this repo |
 | Misc Files | `utf-8.srt` | byroot/pysrt `tests/static/utf-8.srt` | GPL-3.0 |
 | Backup Files | none | `.abk`, `.arc`, `.bak` and `.tmp` have no public sample worth keeping; left out | |

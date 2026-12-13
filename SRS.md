@@ -290,3 +290,43 @@ Known limits, not fixed:
   icon until you click them; they then load normally. Obsidian does this for every plugin's tabs.
 - An .ods file written with an empty first row loses that row when read back (SheetJS). Older
   versions had the same behavior.
+
+## 10. 0.7.0: a model that turns, code samples, support links, review findings
+
+Asked for: the 3D preview turns on its own without end; sample files for the languages developers
+use most; GitHub, Sponsor and Report a bug at the bottom of the settings; the Obsidian review's
+recommendations on vault enumeration and clipboard access answered; the download count on the repo.
+
+- FR-40: A 3D model turns slowly on its own for as long as it's open, and the mouse still turns and
+  zooms it. With the system's reduce-motion setting on, it stays still.
+- FR-41: `samples/code/` holds one short program in each of JavaScript, TypeScript, Python, Java, C#,
+  C, Go, Rust, Kotlin, Swift, PHP, Ruby, Shell and SQL, all embedded in `Samples.md` under Developer
+  Files. Go, Ruby and Rust files open in unbox.
+- FR-42: A `.ts` file that is text opens as TypeScript code with the Developer label. A `.ts` that
+  is an MPEG transport stream still opens as video.
+- FR-43: A Support group at the bottom of the settings has GitHub, Sponsor and Report a bug. Each
+  opens its page in the browser when clicked. `manifest.json` names the sponsor page as `fundingUrl`.
+- FR-44: No code in unbox lists the vault's files. **Insert pages from another PDF** lists the PDFs
+  in the open PDF's folder.
+- FR-45: The README badge row shows the Obsidian download count from
+  `obsidianmd/obsidian-releases`'s `community-plugin-stats.json`, as well as the release and CI.
+
+Assumptions:
+
+- Auto-turn has no setting. Dragging takes over at once, and reduce motion turns it off.
+- The PDF picker covers one folder. A PDF elsewhere can be moved next to the open one first.
+- The Word editor's Copy, Cut and Paste menu items keep using the clipboard API. Taking it out would
+  break the menu, so the README says when it runs instead.
+- The settings line counts file types from the format list (220 now) instead of a fixed number,
+  which had fallen behind (it said 210).
+
+- FR-46 (owner's choice: keep every feature, trim what's safe): MP3, AAC/M4A, FLAC, Ogg and Opus decode
+  through the browser's `decodeAudioData`; the bundled decoders stay for WAV, AIFF, WMA, QOA and CAF and
+  for anything the browser refuses. The README tells Sync Standard users how to get unbox on each device.
+- FR-47: An audio file in a format Obsidian plays itself shows no "Read as" warning.
+
+Still open: `main.js` is 12.4 MB, over Obsidian Sync Standard's 5 MB file limit. The Word
+editor alone is 5.9 MB of code. The owner chose to keep every feature, so the warning stays.
+
+Result (0.7.0): E-34 to E-39 pass on Obsidian 1.15.1, with T-1 to T-24 still passing. Evidence in
+`docs/evidence/0.7.0/`.

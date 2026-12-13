@@ -6,5 +6,6 @@
 	"description": "Preview the common file formats and embed them with ![[file.ext]]. Edit text, PDF pages, spreadsheets and Word documents, with rainbow indents and line numbers for code.",
 	"author": "th3r-dev",
 	"authorUrl": "https://github.com/th3r-dev",
+	"fundingUrl": "https://github.com/sponsors/th3r-dev",
 	"isDesktopOnly": false
 }

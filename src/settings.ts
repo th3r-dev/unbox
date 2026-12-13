@@ -1,5 +1,7 @@
 import { type App, type Plugin, PluginSettingTab, type SettingDefinition, type SettingDefinitionItem, setIcon } from "obsidian";
+import { allExtensions } from "./formats.ts";
 import { MARK_ICON } from "./mark.ts";
+import { ISSUES, REPO } from "./render.ts";
 import { DEFAULTS, PALETTES, type Settings, applyPalette, settings } from "./prefs.ts";
 
 export interface SettingsHost extends Plugin {
@@ -7,6 +9,8 @@ export interface SettingsHost extends Plugin {
 	settingsChanged(viewersChanged: boolean): void;
 	themeChanged(): void;
 }
+
+const link = (name: string, desc: string, url: string): SettingDefinition => ({ name, desc, action: () => window.open(url) });
 
 const VIEWER_KEYS = new Set<string>(["openPdf", "openAudio"]);
 /** Settings read only when something is saved: nothing to redraw. */
@@ -42,7 +46,7 @@ export class UnboxSettingTab extends PluginSettingTab {
 						setting.settingEl.prepend(mark);
 					}
 					setting.nameEl.setText("unbox");
-					setting.descEl.setText(`Version ${this.host.manifest.version}. Preview 210 file types, and edit text, PDF, spreadsheets, Word documents and images.`);
+					setting.descEl.setText(`Version ${this.host.manifest.version}. Preview ${allExtensions().length} file types, and edit text, PDF, spreadsheets, Word documents and images.`);
 				},
 			},
 			{
@@ -106,6 +110,15 @@ export class UnboxSettingTab extends PluginSettingTab {
 				items: [
 					toggle("openPdf", "Open PDF files here", "Use the unbox PDF editor (add, move, rotate and delete pages, add text) instead of Obsidian's PDF viewer."),
 					toggle("openAudio", "Open audio files here", "Use the waveform player for MP3, WAV, FLAC, OGG and M4A too, not only for the formats Obsidian can't play."),
+				],
+			},
+			{
+				type: "group",
+				heading: "Support",
+				items: [
+					link("GitHub", "Source code, releases and what's planned next.", REPO),
+					link("Sponsor", "Help keep unbox going through GitHub Sponsors.", "https://github.com/sponsors/th3r-dev"),
+					link("Report a bug", "Something wrong or missing? Open an issue on GitHub.", ISSUES),
 				],
 			},
 		];
