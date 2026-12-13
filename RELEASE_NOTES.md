@@ -26,3 +26,16 @@
   name. The audio player no longer names the library it uses.
 - **Color swatches.** Text and fill color open a picker of swatches (basic colors, your palette,
   Custom and None) instead of a list of color names.
+
+### Evidence
+
+Tested on Obsidian 1.15.1 against `samples/`, with real mouse and keyboard input where it matters.
+Every case in [TEST_PLAN.md](https://github.com/th3r-dev/unbox/blob/HEAD/TEST_PLAN.md) passes:
+E-20 to E-33 in Obsidian, T-19 to T-24 and E-33 as unit tests (25 of 25). Lint has zero warnings,
+and `npm audit` finds 0 vulnerabilities.
+
+| | |
+|---|---|
+| ![A range selected in a spreadsheet with the fill color menu open](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.6.0/01-sheet-range-fill-menu.png) | ![The Word editor in the dark editor theme](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.6.0/02-word-dark-theme.png) |
+| ![An HTML file opening in Edit](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.6.0/03-html-opens-in-edit.png) | ![The one-row header: kind and size, Preview / Edit, info button](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.6.0/04-header-one-row.png) |
+| ![The fill color swatches with Custom and None](https://raw.githubusercontent.com/th3r-dev/unbox/HEAD/docs/evidence/0.6.0/05-color-swatches.png) | |
